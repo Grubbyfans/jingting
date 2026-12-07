@@ -1,0 +1,6 @@
+# 本地解密后的明文签名材料：绝不提交
+local/
+*.jks
+*.keystore
+*.p12
+*.properties

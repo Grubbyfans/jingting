@@ -10,7 +10,6 @@ import '../models/chapter.dart';
 import '../models/up_user.dart';
 import '../player/book_player.dart';
 import '../services/bili_api.dart';
-import '../services/umeng_analytics.dart';
 import '../utils/format.dart';
 import '../widgets/book_cover.dart';
 import '../widgets/tv_page_scaffold.dart';
@@ -534,7 +533,6 @@ Text(
       await shelf.remove(widget.bvid);
     } else {
       await shelf.add(_book!);
-      AppAnalytics.onEvent('shelf_add_manual');
     }
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

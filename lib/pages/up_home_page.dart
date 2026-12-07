@@ -7,7 +7,6 @@ import '../core/theme/app_theme.dart';
 import '../models/book.dart';
 import '../models/up_user.dart';
 import '../services/bili_api.dart';
-import '../services/umeng_analytics.dart';
 import '../utils/format.dart';
 import '../widgets/book_cover.dart';
 import '../widgets/tv_page_scaffold.dart';
@@ -71,7 +70,6 @@ class _UpHomePageState extends State<UpHomePage> {
         // 是否还有更多由接口给出，不能按返回条数猜
         _noMore = !res.hasMore;
       });
-      AppAnalytics.onEvent('up_open', {'count': res.books.length});
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -131,7 +129,6 @@ class _UpHomePageState extends State<UpHomePage> {
     final store = context.read<FollowStore>();
     final now = await store.toggle(widget.up);
     if (!mounted) return;
-    AppAnalytics.onEvent(now ? 'up_follow' : 'up_unfollow');
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(now ? '已关注 ${widget.up.name}' : '已取消关注'),

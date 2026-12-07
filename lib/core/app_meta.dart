@@ -5,17 +5,17 @@
 class AppMeta {
   AppMeta._();
 
-  static const String name = '阿B听书';
-  static const String version = '1.2.2';
+  static const String name = '静听';
+  static const String version = '0.1.0';
 
   /// 副标题 / 一句话介绍
   static const String tagline = '免登录、无广告、专注收听的 B 站有声小说播放器';
 
-  /// 开源仓库
+  /// 开源仓库（上游项目，MIT 协议要求保留版权与出处）
+  ///
+  /// 静听自己的仓库建立后再替换；在此之前不提供任何版本下载入口，
+  /// 避免用户误装上游原版应用。
   static const String repoUrl = 'https://github.com/fengqiao57/abts';
-
-  /// 官网
-  static const String siteUrl = 'https://abts.pages.dev/';
 
   /// 开源协议
   static const String licenseUrl = '$repoUrl/blob/main/LICENSE';

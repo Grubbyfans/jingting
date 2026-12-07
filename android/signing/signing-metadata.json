@@ -1,0 +1,25 @@
+{
+  "formatVersion": 1,
+  "app": "静听（JingTing）",
+  "keystoreFilename": "jingting-release.jks",
+  "keystoreSha256": "fd3d0a21f3fcf3d35d6a6d6fd582686dffbe4fd279c637ad8beefd6a43706831",
+  "certificateSha256": "FD:95:02:53:72:1A:EF:87:94:F0:CF:A1:68:35:3F:CB:FA:E0:AE:52:40:AD:84:60:58:5B:D3:39:B5:CF:82:99",
+  "certificateSubject": "CN=JingTing, OU=JingTing, O=JingTing, L=Shanghai, ST=Shanghai, C=CN",
+  "certificateValidityDays": 36500,
+  "encryption": {
+    "cipher": "AES-256-GCM",
+    "kdf": "scrypt",
+    "scrypt": {
+      "N": 32768,
+      "r": 8,
+      "p": 1,
+      "keyLength": 32
+    },
+    "saltBytes": 32,
+    "nonceBytes": 12,
+    "tagBytes": 16,
+    "aad": "jingting-signing-container-v1"
+  },
+  "createdAt": "2026-12-07T07:50:35.642Z",
+  "note": "仅包含非敏感信息；密钥别名、Keystore 口令与 Keystore 本体均在 release-signing.enc 中加密保存。"
+}

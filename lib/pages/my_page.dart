@@ -14,7 +14,6 @@ import '../player/book_player.dart';
 import '../services/app_update.dart';
 import '../services/auth_store.dart';
 import '../services/browser.dart';
-import '../services/umeng_analytics.dart';
 import '../widgets/book_cover.dart';
 import '../widgets/focus_ring.dart';
 import 'about_page.dart';
@@ -431,12 +430,12 @@ class MyPage extends StatelessWidget {
       };
 
   String _updateSubtitle() =>
-      AppUpdate.configured ? '当前 ${AppMeta.version}' : '暂未配置更新源';
+      AppUpdate.enabled ? '当前 ${AppMeta.version}' : '更新检查暂未启用';
 
   Future<void> _checkUpdate(BuildContext context) async {
     if (!AppUpdate.configured) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('暂未配置更新源，发布后再来'),
+        const SnackBar(content: Text('更新检查暂未启用'),
             duration: Duration(seconds: 1)),
       );
       return;
@@ -450,7 +449,6 @@ class MyPage extends StatelessWidget {
       );
       return;
     }
-    AppAnalytics.onEvent('update_check', {'has_newer': result.hasNewer ? 1 : 0});
     if (!result.hasNewer) {
       messenger.showSnackBar(
         SnackBar(content: Text('已是最新版本 ${AppMeta.version}'),

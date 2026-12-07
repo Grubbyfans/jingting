@@ -1,199 +1,263 @@
 <div align="center">
 
-<img src="docs/logo.png" width="120" alt="阿B听书" />
+<img src="docs/logo.png" width="120" alt="静听" />
 
-# 阿B听书
+# 静听
 
-**免登录、无广告、专注收听的第三方 B 站有声小说播放器**
+**专注收听有声小说的 Android 播放器**
 
-Flutter · Android · 永久免费 · 开源
+Flutter · Android · 永久免费
 
 </div>
 
 ---
 
-## 简介
+## 1. 项目介绍
 
-阿B听书是一个基于 Flutter 的 Android 听书播放器：把 B 站当作有声书库，搜索、分类浏览有声小说、评书、相声、广播剧，点开即听。
+「静听」是在开源项目 [阿B听书（ABTS）](https://github.com/fengqiao57/abts) 基础上继续开发的独立 Android 应用：把 B 站作为有声书库，搜索、分类浏览有声小说、评书、相声、广播剧，点开即听。
 
-- 🔓 **免登录**：不登录即可搜索、收听、收藏、记录进度；扫码登录仅用于同步昵称头像与提升搜索稳定性。
-- 🚫 **无广告**：没有广告、没有会员、没有弹窗，打开就能听。
-- 🎧 **专注收听**：分P连播、断点续播精确到秒、睡眠定时、后台播放与锁屏控制，为长时间听书优化。
-- 📥 **真能离线**：选集批量缓存后后台下，通知栏看得见进度，中途退出也不丢、无网照听。
+- 原项目：阿B听书（ABTS），作者 fengqiao57，MIT 协议；
+- 本项目：静听，沿用原项目的播放、离线缓存、后台播放等能力，仅做品牌化、独立包名与独立发布签名的调整；
+- 原项目的版权与许可信息保留在 [LICENSE](LICENSE) 中，二次开发同样遵循 MIT 协议。
 
-非官方项目，与哔哩哔哩无任何官方关联或背书；内容来自哔哩哔哩公开视频的音频轨道，应用本身不存储、不修改、不二次分发任何内容。
+「静听」与哔哩哔哩无任何官方关联或背书；内容来自哔哩哔哩公开视频的音频轨道，应用本身不存储、不修改、不二次分发任何内容。
 
-## 功能特性
+### 1.1 应用标识
 
-**发现与搜索**
-- 分类浏览：热门推荐 / 广播剧 / 评书 / 相声 / 悬疑 / 玄幻仙侠 / 名著悦读
-- 精选主播：单田芳、刘兰芳、郭德纲、周建龙、紫襟、王明军、光合积木、729声工场 等，一点直达 TA 的作品
-- 搜索自动限定在「有声小说」范围，过滤解说、漫推、短视频等无关内容
-- 搜索分「听书 / UP主」两个标签（搜索出结果后才出现，切换时先加载完再切换不闪屏）：UP主标签可搜主播、关注后进入 TA 的主页只看他的投稿内容
-- 书籍详情页点 UP 主名可直达 TA 的主页
-- 搜索结果上拉分页加载，失败会提示并可一键重试
-- 分类结果本地缓存，减少重复请求
-
-**播放**
-- 分P 即章节：自动连播、上/下一章、±15 秒快进退
-- **倍速播放**：0.5x / 0.75x / 1.0x / 1.25x / 1.5x / 1.75x / 2.0x / 2.25x / 2.5x / 2.75x / 3.0x 共 11 档预设，点一下即切换，自动记住上次的倍速
-- **播完本集自动暂停**：本集播完即停，不自动连下一集（可一键开关）
-- 断点续播精确到秒（退到后台、切换章节、退出应用都会保存进度）
-- **断流自动重连**：长音频播放中断自动换备用线路重连并回到原位置，不再出现「莫名其妙停了」
-- 章节列表：标题自带序号时不重复编号；**已听章节打 ✓ 并置灰**，支持正序/倒序
-- 睡眠定时：预设 10/15/30/45/60 分钟、2 小时，也可自定义 1~720 分钟
-- 音频焦点：来电或其它应用播放时自动暂停，打断结束后自动续播；**拔耳机自动暂停**；提示音只压低音量不打断
-- 后台播放：前台服务 + 系统媒体会话，通知栏与锁屏可控制，暂停后通知不消失
-
-**离线缓存**
-- 详情页每集可单独缓存，播放页 / 详情页可勾选多集**批量缓存**
-- **后台缓存**：开始后可立刻离开页面，回桌面、切页面都不中断下载
-- **通知栏进度**：显示正在缓存的集名与百分比，全部完成后自动消失
-- **断了能续**：App 被系统回收或你手动划掉重进，下次启动自动接着下完剩余队列
-- **失败可见可重试**：某一集失败不会悄悄消失，会列出失败原因并支持一键重试
-- 离线缓存管理（我的 → 离线缓存）：按书分组、查看已缓存章节、单个/批量删除、可直接播放
-- 缓存文件按**作品原本的章节顺序**展示（不是按缓存先后）
-- 缓存保存在应用内部私有目录，与索引同分区，覆盖升级不丢
-- 下载前预估所需空间，空间不足会提前提示而不是下到一半失败
-
-**其它**
-- 书架收藏、继续收听、最近收听（均显示**整本书**的进度百分比）
-- 书架右上角续播角标：显示上次在听那本的圆形封面，点一下续播；正在播放时角标随封面旋转，点一下直接回到播放页
-- 书架点一下直接续播进播放页；播放页点书名回到书籍详情
-- 我的页面统计（书架 / 在听 / 已缓存 / 关注）可点击直达对应页面
-- 关注的 UP 主（我的 → 关注的 UP 主）
-- 关于页：官网、开源仓库、Issue 反馈、协议与免责声明入口
-- 扫码登录（二维码可保存到相册）
-- 外观模式：跟随系统 / 浅色 / 深色
-- 后台留存保护（电池优化豁免引导）
-- 检查更新：一键比对 GitHub Releases，有新版本直接提示下载
-- 分享原作品与官网链接
-
-## 更新日志
-
-### v1.2.2
-
-**新增**
-
-- **TV / 大屏适配**：电视、平板和手机横屏自动切换宽屏布局；侧栏导航、遥控器焦点与确认键、电视字母搜索键盘，二级页使用细标题栏
-- **播放书签**：播放页可标记当前章节与时间点，点书签一键跳回；「我的 → 播放书签」集中管理，支持删除
-- **音量增益**：播放页音量支持 0~200%，嘈杂环境可放大，超过 100% 使用软件增益并持久化
-- 播放页分享加入官网链接（原作品 + 官网）
-- 播放页横屏左右分栏，封面与控制在宽屏下更充分利用空间
-
-**修复**
-
-- 无 AppBar 页面状态栏图标颜色不随主题变化
-- 遥控器操作时出现系统绿色焦点框
-- TV 端搜索页软键盘遮挡、字母键盘不可用
-- 宽屏书架/发现/我的顶栏重复占空间，发现分类栏不随页面滚动
-- 若干宽屏布局溢出与焦点丢失
-
-### v1.2.0
-
-**新增**
-
-- **书架右上角续播角标**：以「上次在听」那本的圆形封面做底、叠加播放图标，点一下直接续播；
-  正在播放时角标换成当前播放封面并像唱片一样旋转（与底部悬浮条一致），此时点一下直接进播放页，不再重新加载
-- **离线缓存体系**
-  - 批量选集缓存，开始后可离开页面，下载在后台继续
-  - 通知栏实时显示缓存集名与百分比
-  - 未完成的队列落盘，App 被杀后重启自动续传
-  - 失败集单独列出原因并支持一键重试（不再静默丢弃）
-  - 缓存按作品原始章节顺序展示
-- **离线与在线统一**：无论从哪进，目录、上下章、断点续播、进度保存都是同一套逻辑；
-  没网时会自动退回已缓存的章节，发现页无网时会列出已缓存书籍
-- **书架显示整本书的播放进度**（不再是某一章的百分比），并显示每章收听进度
-- 倍速 0.5x~3.0x 共 11 档预设（去掉滑块，点一下即切）
-- ±15 秒快进退、播完本集自动暂停、已听章节 ✓ 标记
-- UP 主搜索 / 关注 / 投稿合集与上拉分页
-- 关于页与启动加载页
-
-**修复**
-
-- **点开就退会丢进度**：刚起播时媒体时长还没解析出来，进度会被整条丢弃；现改用章节时长兜底
-- 长音频断流自动重连，长书不再「莫名停止」
-- B 站 412 风控阶梯退避与 buvid 预激活，游客态请求限速
-- 缓存文件误删（两处）：迁移改「复制→校验大小→删源」，且文件完好时不再因为播放打开失败就删缓存
-- 批量缓存「少一集」：B 站返回空音频地址被当成成功，现改为重试并把失败暴露给用户
-- 缓存条目顺序错乱：原按缓存先后展示，现按作品章节顺序
-- 空间预检按 16kbps 低估 8 倍导致下到一半失败，改为按真实码率估算
-- 缓存「已失效」误报：同一文件被两处代码判断出相反结论，已合并为单一判断入口
-- 通知栏与系统媒体状态漂移、来电打断恢复、拔耳机暂停
-- 首页/搜索/我的多处交互与跳转问题
-
-## 截图
-
-| 书架（精确进度 / 继续收听） | 发现（分类 / 精选主播） | 我的（收藏 / 设置入口） |
+| 配置 | 正式版 | 测试版 |
 | --- | --- | --- |
-| ![书架](docs/screenshots/1.jpg) | ![发现](docs/screenshots/2.jpg) | ![我的](docs/screenshots/3.jpg) |
-| 书籍详情（分P目录 / 已听置灰） | 播放（连播 / 睡眠定时入口） | 睡眠定时（自定义 1~720 分钟） |
-| ![书籍详情](docs/screenshots/4.jpg) | ![播放](docs/screenshots/5.jpg) | ![睡眠定时](docs/screenshots/6.jpg) |
+| 应用名称 | 静听 | 静听测试版 |
+| 英文名称 | JingTing | JingTing Test |
+| applicationId | `com.yuezhou.jingting` | `com.yuezhou.jingting.test` |
+| versionName | `0.1.0` | `0.1.0` |
+| versionCode | `1` | `1` |
+| 签名 | 静听专用 Release 签名 | 同一套 Release 签名 |
 
-## 下载
+正式版与测试版使用不同的 applicationId，可以同时安装，应用数据互不干扰。
 
-前往 [Releases](../../releases) 下载 APK，安装即可（Android 7.0+，已签名、包名 `dev.pages.abts`，安装包彼此可覆盖升级）。
+## 2. 开发环境
 
-| 安装包 | 体积 | 适用设备 |
+本项目当前使用的工具链版本：
+
+| 组件 | 版本 / 要求 |
+| --- | --- |
+| Flutter | 3.44.9（stable，Dart 3.12.2） |
+| Dart SDK | `^3.10.8`（见 `pubspec.yaml`） |
+| JDK | **17**（Gradle 8.14 对更高版本 JDK 兼容性有限） |
+| Gradle | 8.14（`android/gradle/wrapper`，发行包走腾讯云镜像） |
+| Android Gradle Plugin | 8.11.1 |
+| Kotlin | 2.2.20 |
+| Android SDK Platform | 36（compileSdk / targetSdk = 36，minSdk = 24） |
+| Android Build-Tools | 35.0.0 及以上（含 apksigner / aapt2） |
+| Node.js | **18+**（仅用于签名的加解密与校验，使用内置 crypto，无第三方依赖） |
+
+### 2.1 macOS 准备
+
+1. 安装 Flutter stable（3.44.x），并加入 `PATH`；
+2. 安装 JDK 17，并设置 `JAVA_HOME`（`/usr/libexec/java_home -V` 可查看已安装版本）；
+3. 安装 Android Studio / Android SDK，保证 `platforms/android-36` 与 `build-tools` 已安装；
+4. 安装 Node.js 18+；
+5. 运行 `flutter doctor -v`，确认 Android toolchain 为可用状态。
+
+### 2.2 Windows 准备
+
+1. 安装 Flutter stable、JDK 17、Android SDK 与 Node.js 18+；
+2. 签名与构建脚本是 bash 脚本，请在 **Git Bash**（Git for Windows 自带）或 **WSL** 中执行；
+3. 设置环境变量 `JAVA_HOME`、`ANDROID_HOME`（或 `ANDROID_SDK_ROOT`），并把 Flutter 的 `bin` 目录加入 `PATH`；
+4. 在 Git Bash / WSL 中执行 `flutter doctor -v` 验证环境。
+
+### 2.3 工具链路径约定
+
+脚本不写死任何电脑的绝对路径，按以下方式定位工具链：
+
+| 环境变量 | 作用 | 缺省行为 |
 | --- | --- | --- |
-| `abts-v1.2.2-arm64-v8a.apk` | ~28 MB | **绝大多数手机都选它**（2017 年后的主流安卓机基本都是 arm64） |
-| `abts-v1.2.2-armeabi-v7a.apk` | ~25 MB | 较老的 32 位手机 / 低端设备（armv7） |
-| `abts-v1.2.2-x86_64.apk` | ~30 MB | x86_64 模拟器 / 平板 / 部分盒子 |
-| `abts-v1.2.2-universal.apk` | ~77 MB | 不确定 CPU 架构时选它，一个包兼容所有架构（体积最大） |
+| `FLUTTER_BIN` | Flutter 可执行文件 | 回退 `FLUTTER_HOME/bin/flutter`，再回退 `PATH` 中的 `flutter` |
+| `FLUTTER_HOME` | Flutter SDK 根目录 | 同上 |
+| `JAVA_HOME` | JDK 17 根目录 | 回退 `PATH` 中的 `java` / `keytool` |
+| `ANDROID_HOME` / `ANDROID_SDK_ROOT` | Android SDK 根目录 | 回退读取 `android/local.properties` 的 `sdk.dir` |
+| `SKIP_PUB_GET=1` | 跳过 `flutter pub get` | 默认每次构建前执行 |
 
-> 怎么确认架构：设置 → 我的设备 → 处理器型号；或用 CPU-Z / AIDA64 查看 ABI 一栏。
+> `android/local.properties` 是各机器自动生成的文件，已被 Git 忽略，不要提交。
 
-## 从源码构建
+## 3. 首次配置 Android 签名
+
+克隆仓库后，**只需要执行一次**：
 
 ```bash
-# 环境：Flutter 3.38.x（Dart 3.10+）、JDK 17、Android SDK
-flutter pub get
-flutter build apk --release            # 通用包
-flutter build apk --release --split-per-abi   # 按架构分包（体积更小）
-# 产物：build/app/outputs/flutter-apk/
+git clone git@github.com:Grubbyfans/jingdu.git
+cd jingdu
+./scripts/setup-signing.sh
 ```
 
-**签名说明**：若存在 `android/key.properties` 则用其中的证书签名，否则回退 debug 签名（便于他人直接构建）。配置格式：
+脚本行为：
 
-```properties
-storePassword=你的密码
-keyPassword=你的密码
-keyAlias=你的别名
-storeFile=abitingshu.keystore   # 相对 android/app/ 目录
+1. 检查 Node.js、keytool（JDK）等运行环境；
+2. 如果本地已有解密后的签名，直接校验并复用，不会覆盖、不会重新生成；
+3. 如果项目内有加密签名文件（`android/signing/release-signing.enc`），提示输入一次解密密码并恢复到 `android/signing/local/`；
+4. 如果两者都不存在（全新项目），提示**由你亲自设置解密密码**（输入两次确认，至少 8 位），生成 4096 位 RSA 的 Release Keystore，加密后再回读校验。
+
+安全约定：
+
+- 解密密码不会上传 Git、不会写入源码或配置文件、不会出现在构建日志；
+- 本地明文 Keystore 与 `signing.properties` 位于 `android/signing/local/`，已被 `.gitignore` 忽略；
+- Git 中保存的只有加密后的 `release-signing.enc` 与非敏感的 `signing-metadata.json`；
+- **请务必记住解密密码，并且不要重新生成签名密钥**：丢失密码将无法解密签名材料，重新生成会导致已安装的静听无法覆盖升级。
+
+初始化成功后会输出证书 SHA-256 指纹，该指纹同时记录在 `android/signing/signing-metadata.json` 中，后续每次构建都会自动比对。
+
+## 4. 构建正式版 APK
+
+```bash
+./scripts/build-android.sh release
 ```
 
-## 项目结构
+- 产物：`dist/jingting-v0.1.0-release.apk`
+- 包名：`com.yuezhou.jingting`
+- 使用静听专用 Release 签名
 
+## 5. 构建测试版 APK
+
+```bash
+./scripts/build-android.sh test
 ```
+
+- 产物：`dist/jingting-v0.1.0-test-release.apk`
+- 包名：`com.yuezhou.jingting.test`
+- 与正式版共用同一套 Release 签名，可与正式版同时安装
+
+构建脚本会自动完成：签名初始化状态检查 → 本地 Keystore 指纹与记录比对 → `flutter pub get` → `flutter build apk --release --flavor ...` → `apksigner` 校验证书指纹 → 输出 APK 路径、包名、版本号与证书 SHA-256。
+
+若签名未初始化，构建会直接失败并提示先运行 `./scripts/setup-signing.sh`，**不会回退到 Android Debug 证书**。
+
+## 6. 换电脑开发
+
+1. `git clone git@github.com:Grubbyfans/jingdu.git`；
+2. 安装 Flutter、JDK 17、Android SDK、Node.js（见第 2 节）；
+3. 执行一次 `./scripts/setup-signing.sh`，输入**此前设置的解密密码**；
+4. 之后直接构建：`./scripts/build-android.sh release` 或 `./scripts/build-android.sh test`。
+
+整个过程不依赖原电脑的任何隐藏配置或绝对路径；只要解密密码正确，解密出的 Keystore 与证书指纹与原电脑完全一致。
+
+## 7. 签名与覆盖安装说明
+
+- 正式版与测试版包名不同，可以共存，数据互不干扰；
+- 同一包名的升级必须使用**同一签名证书**，否则安装时报 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`；
+- 新 APK 的 `versionCode` 必须大于等于已安装版本，降级安装会报 `INSTALL_FAILED_VERSION_DOWNGRADE`；
+- 换电脑不会改变签名：签名材料来自 Git 中的加密文件，密码正确即可恢复同一证书；
+- 解密密码丢失且没有其他备份时，将无法再用原证书签名，只能更换包名或卸载重装；
+- Git 中保存的是加密签名材料，不是明文私钥；
+- 原版「阿B听书」（`dev.pages.abts`）与「静听」包名不同，不存在覆盖关系，可同时安装。
+
+版本号在 `pubspec.yaml` 的 `version:` 字段维护（格式 `versionName+versionCode`），`lib/core/app_meta.dart` 中的 `AppMeta.version` 需与之保持一致。
+
+## 8. Gradle Maven 镜像配置（项目专用）
+
+阿里云 Maven 镜像已迁移到项目内部，**只对静听项目生效**，不再依赖全局 `~/.gradle/init.d/`：
+
+| 文件 | 作用 |
+| --- | --- |
+| `android/settings.gradle.kts` | `pluginManagement.repositories`：Gradle 插件解析优先走阿里云镜像 |
+| `android/build.gradle.kts` | `allprojects.repositories`：工程依赖解析优先走阿里云镜像 |
+| `android/gradle/wrapper/gradle-wrapper.properties` | Gradle 发行包走腾讯云镜像 |
+
+配置规则：
+
+- 镜像顺序为 阿里云 google → 阿里云 public → 阿里云 gradle-plugin，其后保留 `google()`、`mavenCentral()`、`gradlePluginPortal()` 作为官方回退来源；
+- 不使用 `dependencyResolutionManagement` 的强制模式，避免 Flutter `includeBuild` 子构建出现 `prefer settings repositories` 冲突；
+- 无需手动传入任何 Gradle 参数，`flutter build` 会自动读取项目配置；
+- 如需临时关闭镜像（例如海外网络），设置环境变量后构建即可：
+
+```bash
+JINGTING_DISABLE_ALIYUN_MIRROR=1 ./scripts/build-android.sh release
+```
+
+- 全局 `~/.gradle/init.d/aliyun-mirrors.gradle` 已删除，其他 Gradle 项目不受本项目配置影响，本项目也不再受全局脚本影响。
+
+## 9. 常见问题
+
+**签名未初始化**
+
+```text
+错误：Release 签名未初始化。请先在项目根目录执行：./scripts/setup-signing.sh
+```
+
+按提示执行脚本即可；初始化后无需每次输入密码。
+
+**解密密码错误**
+
+脚本会提示「解密失败：密码错误，或加密文件已被篡改」，连续 3 次失败会退出。请确认密码；若确认密码正确仍失败，检查 `android/signing/release-signing.enc` 是否被改动。
+
+**Keystore 不存在 / 本地签名目录不完整**
+
+删除 `android/signing/local/` 后重新执行 `./scripts/setup-signing.sh`，用原密码解密恢复。不要在已有加密文件的仓库里重新生成 Keystore。
+
+**证书指纹不一致**
+
+说明本地 Keystore 被替换，或项目记录的元数据被修改。构建会立即终止；请删除 `android/signing/local/` 后重新解密，仍不一致则说明加密材料已损坏，需要从 Git 历史恢复。
+
+**找不到 Flutter / JDK / Android SDK**
+
+按第 2.3 节设置 `FLUTTER_HOME`、`JAVA_HOME`、`ANDROID_HOME`；确认 `flutter doctor -v` 中 Android toolchain 正常。
+
+**Gradle 依赖下载失败**
+
+项目已内置阿里云镜像；若仍失败，检查网络与代理，或临时关闭镜像对比：
+
+```bash
+JINGTING_DISABLE_ALIYUN_MIRROR=1 flutter build apk --release --flavor prod
+```
+
+首次构建需要下载 Gradle 发行包与依赖，耗时较长。若公司网络限制 HTTPS，请配置代理后再构建。
+
+**安装提示签名不一致（INSTALL_FAILED_UPDATE_INCOMPATIBLE）**
+
+已安装的同包名应用来自其他证书，无法覆盖。请先卸载旧包（会清除其数据），或确认使用的是本项目签名构建的 APK。
+
+**安装提示版本降级（INSTALL_FAILED_VERSION_DOWNGRADE）**
+
+新 APK 的 versionCode 低于已安装版本。请提升 `pubspec.yaml` 中的 versionCode 后重新构建。
+
+## 10. 项目结构
+
+```text
+android/
+├── app/                         # Flutter Android 外壳（namespace 保持 dev.pages.abts）
+├── signing/
+│   ├── release-signing.enc      # 加密后的 Keystore + 别名 + 口令（提交 Git）
+│   ├── signing-metadata.json    # 证书指纹等非敏感元数据（提交 Git）
+│   ├── .gitignore               # 忽略 local/ 明文材料
+│   └── local/                   # 解密后的明文签名（Git 忽略，setup-signing.sh 生成）
+├── settings.gradle.kts          # 项目级插件仓库与阿里云镜像
+└── build.gradle.kts             # 项目级依赖仓库与阿里云镜像
+
+scripts/
+├── setup-signing.sh             # 首次初始化 / 换电脑恢复签名
+├── build-android.sh             # 统一构建入口（release / test）
+└── signing/crypto.mjs           # scrypt + AES-256-GCM 加解密工具
+
 lib/
-├── core/
-│   ├── network/        # BiliClient（Cookie 预热 / WBI 签名 / 限速重试）、CookieJar、端点常量
-│   ├── storage/        # 书架与进度、离线缓存（CacheStore：队列/对账/迁移）、关注、搜索历史
-│   ├── theme/          # 主题与配色（跟随系统 / 浅色 / 深色）
-│   └── nav/            # 底部 Tab 全局切换
-├── data/               # 分类与精选主播种子数据
-├── models/             # Book / Chapter / AudioTrack / UpUser
-├── player/             # BookPlayer（连播、断点续播、睡眠定时、音频焦点）+ 系统媒体会话桥接
-├── services/           # BiliApi 数据层、缓存通知桥、登录态、音频焦点、外链跳转、相册保存
-├── pages/              # 书架 / 发现 / 搜索 / 详情 / 播放 / 离线缓存 / 我的 / 关于 / 登录 / 睡眠定时 …
-└── widgets/            # 迷你播放条、书籍卡片、封面 …
-android/app/src/main/kotlin/dev/pages/abts/MainActivity.kt   # 音频焦点、电池优化、保存图片、缓存通知等原生通道
-tool/                  # 接口探针脚本（调试用，可独立 dart run）
+├── core/                        # 网络、存储、主题、应用元信息
+├── models/                      # Book / Chapter / AudioTrack / UpUser
+├── player/                      # 播放器与系统媒体会话
+├── services/                    # 数据层、登录态、音频焦点、外链等
+├── pages/                       # 书架 / 发现 / 搜索 / 详情 / 播放 / 我的 …
+└── widgets/                     # 通用组件
 ```
 
-## 免责声明
+签名的 Gradle 配置只读取 `android/signing/local/signing.properties`，该文件由初始化脚本生成；当它缺失时，Release 构建会直接失败，Debug 构建不受影响。
+
+## 11. 免责声明
 
 1. 本应用为第三方个人开发的播放工具，与哔哩哔哩官方无任何关联，不代表、也不受哔哩哔哩官方授权或认可。
 2. 应用内所有音频、封面、文字等内容均来自第三方平台的公开链接，版权归原作者及相关权利人所有。本应用不存储、不修改、不二次分发任何内容。
 3. 内容仅供个人学习、研究与试听交流使用，请勿用于任何商业用途；请勿下载、录制或传播相关内容。
 4. 请在试听后支持正版：如喜欢某部作品，建议前往官方平台购买、订阅或支持作者。
-5. 若权利人认为本应用侵犯其合法权益，请告知开发者，我们将在核实后及时处理（包括但不限于移除相关入口）。
+5. 若权利人认为本应用侵犯其合法权益，请告知开发者，我们将在核实后及时处理。
 6. 因使用本应用产生的任何直接或间接后果，由使用者自行承担。
 
-## 开源协议
+## 12. 开源协议与致谢
 
-[MIT](LICENSE)
-
-## 致谢
+本项目基于 [阿B听书（ABTS）](https://github.com/fengqiao57/abts) 二次开发，遵循 [MIT](LICENSE) 协议，原作者版权声明已保留。
 
 参考与借鉴了以下开源项目的思路：PiliPlus、biu、bbplayer、bili-music、BiliPai 等。

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+（API 31+）的云备份与设备迁移排除规则。
+
+  与 backup_rules.xml 保持完全一致：安全存储的数据文件、Keystore 包装密钥
+  文件、算法配置标记都不允许离开本机（Keystore 内的密钥本身不可备份，
+  但包装密钥与密文同样按敏感数据处理）。
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="jingting_credentials.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureKeyStorage:jingting_credentials.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:jingting_credentials.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="jingting_credentials.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureKeyStorage:jingting_credentials.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:jingting_credentials.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration.xml" />
+    </device-transfer>
+</data-extraction-rules>

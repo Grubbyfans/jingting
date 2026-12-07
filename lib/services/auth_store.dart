@@ -26,15 +26,28 @@ class LoginStore extends ChangeNotifier {
   Future<void> load() async {
     final sp = await SharedPreferences.getInstance();
     final raw = sp.getString(_key);
+    // 登录态必须以本地凭证是否存在为准：旧版本明文 Cookie 已被清除，
+    // 或安全存储读取失败/失效时，一律回到游客模式，避免 UI 显示已登录
+    // 但请求全部未鉴权。
+    final hasCredential = _client.isLoggedIn;
+    var staleLoggedIn = false;
     if (raw != null) {
       try {
         final m = jsonDecode(raw) as Map;
-        _isLogin = m['login'] == true;
-        _userName = m['name'] as String? ?? '';
-        _userFace = m['face'] as String? ?? '';
-      } catch (_) {}
+        staleLoggedIn = m['login'] == true;
+        _isLogin = staleLoggedIn && hasCredential;
+        _userName = _isLogin ? (m['name'] as String? ?? '') : '';
+        _userFace = _isLogin ? (m['face'] as String? ?? '') : '';
+      } catch (_) {
+        _isLogin = hasCredential;
+        _userName = '';
+        _userFace = '';
+      }
     } else {
-      _isLogin = _client.isLoggedIn;
+      _isLogin = hasCredential;
+    }
+    if (staleLoggedIn && !_isLogin) {
+      await _persist();
     }
     notifyListeners();
   }

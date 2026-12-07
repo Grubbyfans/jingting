@@ -2,13 +2,16 @@ import 'package:dio/dio.dart';
 
 import '../core/app_meta.dart';
 
-/// 检查更新：数据源走 GitHub Releases
+/// 检查更新：数据源预留为「静听」自己的 GitHub Releases。
 ///
-/// 发布后把下面两个常量改成你的仓库即可，例如：
-/// ```dart
-/// static const githubOwner = 'your-name';
-/// static const githubRepo = 'abts';
-/// ```
+/// 当前 [enabled] 为 false，处于「暂时禁用」状态：
+/// - 不会向任何仓库发起版本查询；
+/// - 不会弹出「发现新版本」，也不会跳转任何 APK 下载地址。
+///
+/// 未来接入静听自己的发布仓库时，只需：
+/// 1. 把 [githubOwner] / [githubRepo] 改为静听仓库；
+/// 2. 把 [enabled] 改为 true；
+/// 3. 同步更新 [AppMeta.version]（构建号见 pubspec.yaml）。
 class UpdateResult {
   const UpdateResult({
     required this.configured,
@@ -20,7 +23,7 @@ class UpdateResult {
     this.apkUrl,
   });
 
-  /// 是否已配置 GitHub 仓库（未配置时不会发起请求）
+  /// 是否已配置更新源（未配置时不会发起请求）
   final bool configured;
   final String? error;
   final String? latestVersion;
@@ -37,7 +40,7 @@ class UpdateResult {
   }
 }
 
-/// GitHub 语义化版本比较：等价返回 0，a 大返回 1，a 小返回 -1
+/// 语义化版本比较：等价返回 0，a 大返回 1，a 小返回 -1
 int _compareVersion(String a, String b) {
   int toInt(String s) => int.tryParse(s.replaceAll(RegExp(r'\D'), '')) ?? 0;
   final pa = a.split('.');
@@ -54,11 +57,15 @@ int _compareVersion(String a, String b) {
 class AppUpdate {
   AppUpdate._();
 
-  /// GitHub 仓库（检查更新数据源）
-  static const String githubOwner = 'fengqiao57';
-  static const String githubRepo = 'abts';
+  /// 更新检查总开关。发布仓库就绪前保持 false。
+  static const bool enabled = false;
 
-  static bool get configured => githubOwner.isNotEmpty && githubRepo.isNotEmpty;
+  /// GitHub 仓库（静听自己的仓库；当前留空）
+  static const String githubOwner = '';
+  static const String githubRepo = '';
+
+  static bool get configured =>
+      enabled && githubOwner.isNotEmpty && githubRepo.isNotEmpty;
 
   static String get _apiUrl =>
       'https://api.github.com/repos/$githubOwner/$githubRepo/releases/latest';
@@ -68,7 +75,7 @@ class AppUpdate {
 
   /// 检查最新版本。
   ///
-  /// 未配置仓库时直接返回 [configured=false]，不发起网络请求。
+  /// 未启用或未配置仓库时直接返回 [configured=false]，不发起网络请求。
   static Future<UpdateResult> check() async {
     if (!configured) {
       return const UpdateResult(configured: false);

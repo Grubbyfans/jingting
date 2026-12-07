@@ -21,7 +21,6 @@ import 'player/bili_audio_handler.dart';
 import 'player/book_player.dart';
 import 'services/auth_store.dart';
 import 'services/cache_notifier.dart';
-import 'services/umeng_analytics.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,9 +41,19 @@ Future<void> main() async {
 /// 全部为本地操作（SharedPreferences / 播放器 / 媒体服务），不做任何网络
 /// 请求；整体 6 秒超时兜底，任何一项异常都不会把用户卡在启动页。
 Future<void> _bootstrap() async {
+  // 凭证恢复必须先行：LoginStore 依据本地 Cookie 判断登录态，
+  // 并行读取会出现「凭证还没读完就先判定为未登录」的竞态。
+  try {
+    await BiliClient.instance
+        .initLocal()
+        .timeout(const Duration(seconds: 5));
+  } catch (e) {
+    // 安全存储 / Keystore 异常时按未登录继续，不阻塞启动
+    debugPrint('[main] credential init failed: ${e.runtimeType}');
+  }
+
   try {
     await Future.wait([
-      BiliClient.instance.initLocal(),
       ShelfStore.instance.load(),
       ThemeController.instance.load(),
       SearchHistoryStore.instance.load(),
@@ -74,7 +83,7 @@ Future<void> _bootstrap() async {
       builder: () => BiliAudioHandler(),
       config: const AudioServiceConfig(
         androidNotificationChannelId: 'dev.pages.abts.channel.audio',
-        androidNotificationChannelName: '阿B听书',
+        androidNotificationChannelName: '静听',
         androidNotificationChannelDescription: '播放有声小说',
         androidNotificationIcon: 'mipmap/ic_launcher',
         // 暂停（含来电打断）时保留前台服务与通知，避免打断后通知栏直接消失。
@@ -96,7 +105,6 @@ Future<void> _bootstrap() async {
 /// 也只影响对应功能的可用性，绝不阻塞用户进入页面。
 /// （通知权限改为首次播放时按需申请，见 BookPlayer）
 void _bootstrapBackground() {
-  unawaited(AppAnalytics.init());
   unawaited(BiliClient.instance.warmupIfNeeded());
   if (BiliClient.instance.isLoggedIn) {
     unawaited(LoginStore.instance.refreshFromNav());

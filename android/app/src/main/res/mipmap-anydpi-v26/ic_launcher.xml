@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 静听自适应图标（Android 8.0+）：
+     前景为静听图标主体（108dp 画布居中，四周留安全边距，避免被圆形/方圆形遮罩裁切）；
+     背景为与图标同色系的纵向渐变，在带视差或缩放效果的启动器上兜底；
+     monochrome 供 Android 13+ 主题图标使用，仅保留耳机 + 书本剪影。 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background" />
+    <background android:drawable="@drawable/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
 </adaptive-icon>

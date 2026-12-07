@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../storage/secure_credential_store.dart';
 import 'api_config.dart';
 import 'cookie_jar.dart';
 import 'wbi_signer.dart';
@@ -23,7 +24,6 @@ class BiliClient {
   BiliClient._();
   static final BiliClient instance = BiliClient._();
 
-  static const _prefCookie = 'bili_cookie';
   static const _prefWbi = 'bili_wbi_keys';
 
   late Dio _dio;
@@ -65,18 +65,31 @@ class BiliClient {
 
   /// 本地初始化（启动关键路径，无任何网络请求）：
   /// 创建 Dio 并从本地恢复 Cookie / WBI 缓存，保证进入主界面即可发请求。
+  ///
+  /// Cookie 从 Android Keystore 加密的安全存储读取；旧版本的明文 Cookie
+  /// 在这里直接删除，不参与恢复（升级后视为未登录，重新扫码即可）。
   Future<void> initLocal() async {
     _setupIo();
-    final prefs = await SharedPreferences.getInstance();
-    final cookie = prefs.getString(_prefCookie);
-    if (cookie != null && cookie.isNotEmpty) {
-      final map = <String, String>{};
-      for (final seg in cookie.split(';')) {
-        final eq = seg.indexOf('=');
-        if (eq > 0) map[seg.substring(0, eq).trim()] = seg.substring(eq + 1).trim();
+    try {
+      final store = SecureCredentialStore.instance;
+      await store.purgeLegacyPlaintext();
+      final cookie = await store.readCookie();
+      if (cookie != null && cookie.isNotEmpty) {
+        final map = <String, String>{};
+        for (final seg in cookie.split(';')) {
+          final eq = seg.indexOf('=');
+          if (eq > 0) {
+            map[seg.substring(0, eq).trim()] = seg.substring(eq + 1).trim();
+          }
+        }
+        _jar.mergeFromMap(map);
       }
-      _jar.mergeFromMap(map);
+    } catch (e) {
+      // 凭证不可用（Keystore 失效 / 数据损坏）时安全降级为游客模式
+      debugPrint('[BiliClient] credential restore failed: ${e.runtimeType}');
+      _jar.clear();
     }
+    final prefs = await SharedPreferences.getInstance();
     final wbi = prefs.getString(_prefWbi);
     if (wbi != null) {
       final parts = wbi.split('|');
@@ -105,15 +118,18 @@ class BiliClient {
     return _wbiFetchedAt < day.millisecondsSinceEpoch;
   }
 
+  /// 持久化：Cookie 只写入 Keystore 加密的安全存储，不再写普通 SharedPreferences。
+  /// WBI 密钥是公开接口下发的签名材料，不属于凭证，仍留在 SharedPreferences。
   Future<void> _persist() async {
-    final prefs = await SharedPreferences.getInstance();
+    final store = SecureCredentialStore.instance;
     final cookie = _jar.buildHeader();
     if (cookie.isNotEmpty) {
-      await prefs.setString(_prefCookie, cookie);
+      await store.writeCookie(cookie);
     } else {
-      await prefs.remove(_prefCookie);
+      await store.clear();
     }
     if (_imgUrl != null && _subUrl != null) {
+      final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_prefWbi, '$_imgUrl|$_subUrl|$_wbiFetchedAt');
     }
   }
@@ -126,7 +142,8 @@ class BiliClient {
         _jar.mergeFromHeaders(res.headers['set-cookie']);
       }
       _jar.markSuccess();
-      debugPrint('[BiliClient] warmup cookie ok: ${_jar.buildHeader()}');
+      // 注意：Cookie 含 SESSDATA 等登录凭证，任何日志都不得输出其内容
+      debugPrint('[BiliClient] warmup cookie ok');
       await _ensureBuvidActivated();
       await _refreshWbiKeys();
       await _persist();
@@ -166,7 +183,7 @@ class BiliClient {
         },
       });
       await post(BiliEndpoints.activateBuvid, data: {'payload': payload});
-      debugPrint('[BiliClient] buvid activated: ${_jar.get('buvid3')}');
+      debugPrint('[BiliClient] buvid activated');
     } catch (e) {
       debugPrint('[BiliClient] buvid activate failed: $e');
     }
@@ -448,10 +465,12 @@ class BiliClient {
     return s != null && s.isNotEmpty;
   }
 
-  /// 退出登录：清空并持久化
+  /// 退出登录：清空内存 Cookie、加密存储与旧版明文残留
   Future<void> logout() async {
     _jar.clear();
-    await _persist();
+    final store = SecureCredentialStore.instance;
+    await store.clear();
+    await store.purgeLegacyPlaintext();
   }
 
   /// 生成本地 buvid3（UUID 大写 + 5 位随机 + infoc）

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../core/nav/home_tabs.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/tv_mode.dart';
-import '../services/umeng_analytics.dart';
 import '../widgets/focus_ring.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/shelf_resume_button.dart';
@@ -23,17 +22,10 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _tab = HomeTabs.index.value;
 
-  static const _pageNames = ['书架', '发现', '我的'];
-
   @override
   void initState() {
     super.initState();
     HomeTabs.index.addListener(_onTabChanged);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        AppAnalytics.onPageStart(_pageNames[_tab]);
-      }
-    });
   }
 
   @override
@@ -44,9 +36,7 @@ class _HomeShellState extends State<HomeShell> {
 
   void _onTabChanged() {
     if (!mounted) return;
-    AppAnalytics.onPageEnd(_pageNames[_tab]);
     setState(() => _tab = HomeTabs.index.value);
-    AppAnalytics.onPageStart(_pageNames[_tab]);
   }
 
   @override

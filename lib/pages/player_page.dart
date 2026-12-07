@@ -204,7 +204,7 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
-  /// 分享原作品链接（哔哩哔哩）与官网
+  /// 分享原作品链接（哔哩哔哩）
   Future<void> _share(BookPlayer player) async {
     final b = player.book;
     if (b == null) return;
@@ -214,8 +214,7 @@ class _PlayerPageState extends State<PlayerPage> {
         ShareParams(
           subject: b.cleanTitle,
           text: '我在「${AppMeta.name}」收听《${b.cleanTitle}》\n'
-              '原作品：$url\n'
-              '官网：${AppMeta.siteUrl}',
+              '原作品：$url',
         ),
       );
     } catch (e) {

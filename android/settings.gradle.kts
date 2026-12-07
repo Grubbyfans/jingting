@@ -11,6 +11,15 @@ pluginManagement {
     includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
 
     repositories {
+        // 项目级 Maven 镜像：只作用于本工程，不依赖 ~/.gradle 的全局配置。
+        // 如需临时关闭（例如海外网络环境），设置环境变量 JINGTING_DISABLE_ALIYUN_MIRROR=1。
+        if (System.getenv("JINGTING_DISABLE_ALIYUN_MIRROR") != "1") {
+            listOf(
+                "https://maven.aliyun.com/repository/google",
+                "https://maven.aliyun.com/repository/public",
+                "https://maven.aliyun.com/repository/gradle-plugin",
+            ).forEach { mirrorUrl -> maven { url = uri(mirrorUrl) } }
+        }
         google()
         mavenCentral()
         gradlePluginPortal()

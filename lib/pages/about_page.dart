@@ -158,16 +158,8 @@ class AboutPage extends StatelessWidget {
             context,
             icon: Icons.code_rounded,
             title: '开源仓库',
-            subtitle: '源码、构建说明与版本发布',
+            subtitle: '上游项目源码与构建说明（MIT 协议）',
             url: AppMeta.repoUrl,
-          ),
-          _divider(),
-          _linkTile(
-            context,
-            icon: Icons.language_rounded,
-            title: '官方网站',
-            subtitle: '功能介绍与下载入口',
-            url: AppMeta.siteUrl,
           ),
           _divider(),
           _linkTile(

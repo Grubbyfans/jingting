@@ -91,7 +91,7 @@ class _SplashScreenState extends State<SplashScreen>
                   ),
                   const SizedBox(height: 26),
                   const Text(
-                    '阿B听书',
+                    '静听',
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,

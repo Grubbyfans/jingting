@@ -10,7 +10,6 @@ import '../data/seed_books.dart';
 import '../models/book.dart';
 import '../models/up_user.dart';
 import '../services/bili_api.dart';
-import '../services/umeng_analytics.dart';
 import '../utils/format.dart';
 import '../widgets/book_cards.dart';
 import '../widgets/focus_ring.dart';
@@ -165,7 +164,6 @@ class _SearchPageState extends State<SearchPage> {
           _loading = false;
           if (list.length < _pageSize) _noMore = true;
         });
-        AppAnalytics.onEvent('search_up', {'has_result': list.isNotEmpty ? 1 : 0});
       } catch (e) {
         if (!mounted) return;
         setState(() {
@@ -192,7 +190,6 @@ class _SearchPageState extends State<SearchPage> {
         // 但后面仍有结果，按过滤后的长度判断会误判成到底。
         if (rawCount < _pageSize) _noMore = true;
       });
-      AppAnalytics.onEvent('search', {'has_result': list.isNotEmpty ? 1 : 0});
     } catch (e) {
       if (!mounted) return;
       setState(() {

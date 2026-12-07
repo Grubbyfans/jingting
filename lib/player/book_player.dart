@@ -16,7 +16,6 @@ import '../models/book.dart';
 import '../models/chapter.dart';
 import '../services/audio_focus.dart';
 import '../services/bili_api.dart';
-import '../services/umeng_analytics.dart';
 
 /// 从缓存页播放一集的结果
 ///
@@ -788,7 +787,6 @@ class BookPlayer extends ChangeNotifier {
       unawaited(AudioFocus.instance.request());
       _index = index;
       _loaded = true;
-      AppAnalytics.onEvent('play_start');
     } catch (e) {
       _error = '播放失败，请稍后重试';
       debugPrint('[BookPlayer] 加载失败: $e');
@@ -1121,7 +1119,6 @@ class BookPlayer extends ChangeNotifier {
       _autoShelved = true;
       if (!_shelf.isOnShelf(book.bvid)) {
         unawaited(_shelf.add(book));
-        AppAnalytics.onEvent('shelf_add_auto');
       }
     }
   }
@@ -1327,7 +1324,6 @@ class BookPlayer extends ChangeNotifier {
   void setSleepTimer(Duration d) {
     _sleepTimer?.cancel();
     _sleepRemaining = d;
-    AppAnalytics.onEvent('sleep_timer_use', {'minutes': d.inMinutes});
     _sleepTimer = Timer.periodic(const Duration(seconds: 1), (t) {
       _sleepRemaining -= const Duration(seconds: 1);
       if (_sleepRemaining <= Duration.zero) {

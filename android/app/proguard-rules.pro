@@ -5,22 +5,10 @@
 -keep class com.alexmercerind.** { *; }
 -keep class dev.fluttercommunity.plus.** { *; }
 -keep class io.flutter.plugins.** { *; }
-
-# 友盟统计 SDK（官方要求的 keep）
--keep class com.umeng.** { *; }
--keep class com.efs.** { *; }
--keep class com.uc.** { *; }
--keep class com.zui.** { *; }
--keep class com.fat.** { *; }
--dontwarn com.umeng.**
--dontwarn com.efs.**
--keepclassmembers class * {
-    public <init>(org.json.JSONObject);
-}
--keepclassmembers enum * {
-    public static **[] values();
-    public static ** valueOf(java.lang.String);
-}
+# 安全存储：插件内部通过反射访问 Keystore / Tink，混淆后可能失效
+-keep class com.it_nomads.fluttersecurestorage.** { *; }
+-keep class com.google.crypto.tink.** { *; }
+-dontwarn com.google.crypto.tink.**
 
 # 保留注解与原生方法名（JNI 依赖方法名匹配）
 -keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod

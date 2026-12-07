@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 7.0 - 11（API 23-30）的备份排除规则。
+
+  flutter_secure_storage 使用 Android Keystore 保护的数据密钥加密凭证，
+  加密后的密文与包装密钥分别落在以下 SharedPreferences 文件中：
+    - jingting_credentials.xml                                 （加密凭证数据）
+    - FlutterSecureKeyStorage:jingting_credentials.xml          （Keystore 包装后的密钥）
+    - FlutterSecureStorageConfiguration:jingting_credentials.xml（算法/迁移标记）
+
+  这些文件一旦进入云备份或换机迁移，等于把凭证密文（及可用于解密的包装密钥）
+  带出设备，因此全部排除。追踪默认文件名一并排除，避免存储命名空间调整后遗漏。
+-->
+<full-backup-content>
+    <exclude domain="sharedpref" path="jingting_credentials.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureKeyStorage:jingting_credentials.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:jingting_credentials.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration.xml" />
+</full-backup-content>

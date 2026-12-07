@@ -6,7 +6,6 @@ import '../core/theme/app_theme.dart';
 import '../models/book.dart';
 import '../models/chapter.dart';
 import '../player/book_player.dart';
-import '../services/umeng_analytics.dart';
 
 /// 缓存选集：勾选章节后批量下载，下载完可离线播放
 ///
@@ -94,8 +93,6 @@ class _CacheSheetState extends State<CacheSheet> {
       Navigator.of(context).pop();
       return;
     }
-
-    AppAnalytics.onEvent('cache_start', {'count': items.length});
 
     await cache.enqueue(
       bvid: book.bvid,
