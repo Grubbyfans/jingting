@@ -166,6 +166,9 @@ class _AbTingShuAppState extends State<AbTingShuApp>
         animation: tc,
         builder: (context, _) {
           AppTheme.mode = tc.mode;
+          AppTheme.palette = tc.palette;
+          AppTheme.paper = tc.paper;
+          AppTheme.amoled = tc.amoled;
           return MaterialApp(
             title: '阿B听书',
             debugShowCheckedModeBanner: false,
@@ -201,7 +204,7 @@ class _AbTingShuAppState extends State<AbTingShuApp>
             },
             home: _ready
                 ? KeyedSubtree(
-                    key: ValueKey('theme-${tc.mode.name}'),
+                    key: ValueKey(tc.cacheKey),
                     child: const HomeShell(),
                   )
                 : const SplashScreen(),
