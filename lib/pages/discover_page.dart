@@ -55,7 +55,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
   }
 
   void _onReselect() {
-    if (HomeTabs.index.value != 1 || !_scrollController.hasClients) return;
+    if (HomeTabs.index.value != 2 || !_scrollController.hasClients) return;
     _scrollController.animateTo(
       0,
       duration: const Duration(milliseconds: 280),

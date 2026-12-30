@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// 主框架 Tab 切换总线：0 = 书架，1 = 发现，2 = 我的
+/// 主框架 Tab 切换总线：0 = 收听，1 = 书架，2 = 发现，3 = 我的
 class HomeTabs {
   HomeTabs._();
 

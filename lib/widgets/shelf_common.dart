@@ -82,7 +82,7 @@ class EmptyShelfView extends StatelessWidget {
             FilledButton.icon(
               onPressed: () {
                 Navigator.of(context).maybePop();
-                HomeTabs.switchTo(1);
+                HomeTabs.switchTo(2);
               },
               style: FilledButton.styleFrom(
                 padding:

@@ -42,7 +42,7 @@ class _BookshelfPageState extends State<BookshelfPage> {
   }
 
   void _onReselect() {
-    if (HomeTabs.index.value != 0 || !_scrollController.hasClients) return;
+    if (HomeTabs.index.value != 1 || !_scrollController.hasClients) return;
     _scrollController.animateTo(
       0,
       duration: const Duration(milliseconds: 280),
