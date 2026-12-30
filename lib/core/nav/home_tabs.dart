@@ -1,9 +1,19 @@
 import 'package:flutter/foundation.dart';
 
-/// 全局底部 Tab 切换（供空态"去发现"等跨页面跳转使用）
+/// 主框架 Tab 切换总线：0 = 书架，1 = 发现，2 = 我的
 class HomeTabs {
   HomeTabs._();
+
   static final ValueNotifier<int> index = ValueNotifier<int>(0);
 
-  static void switchTo(int i) => index.value = i;
+  /// 重复点击当前 Tab 时递增，供各页监听并平滑滚回顶部
+  static final ValueNotifier<int> reselectTick = ValueNotifier<int>(0);
+
+  static void switchTo(int i) {
+    if (index.value == i) {
+      reselectTick.value++;
+      return;
+    }
+    index.value = i;
+  }
 }

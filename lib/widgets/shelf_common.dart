@@ -107,7 +107,7 @@ Future<void> playFromShelf(BuildContext context, ShelfBook sb) async {
   player.flushProgress();
 
   // 立刻进播放页
-  final route = MaterialPageRoute<void>(builder: (_) => const PlayerPage());
+  final route = PlayerPage.route();
   navigator.push(route);
 
   final r = await player.playBookWithFallback(sb);

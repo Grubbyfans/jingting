@@ -52,7 +52,7 @@ class _MiniPlayerState extends State<MiniPlayer>
       child: InkWell(
         onTap: () {
           Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const PlayerPage()),
+            PlayerPage.route(),
           );
         },
         child: Container(

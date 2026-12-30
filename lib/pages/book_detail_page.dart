@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../core/network/bili_client.dart';
@@ -35,6 +36,13 @@ class _BookDetailPageState extends State<BookDetailPage> {
 
   /// 目录排序：默认正序
   bool _reverse = false;
+  final _listCtrl = ScrollController();
+
+  @override
+  void dispose() {
+    _listCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -69,7 +77,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
       title: const Text('书籍详情'),
       body: _loading
           ?  Center(
-              child: CircularProgressIndicator(color: AppTheme.accent),
+              child: CircularProgressIndicator(color: AppTheme.toneBrand),
             )
           : _error != null
               ? _buildError()
@@ -140,7 +148,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
                   child: Row(
                     children: [
                        Icon(Icons.format_list_bulleted,
-                          size: 18, color: AppTheme.accent),
+                          size: 18, color: AppTheme.toneBrand),
                       const SizedBox(width: 8),
 Text(
                           '目录（${chapters.length} 章）',
@@ -156,10 +164,20 @@ Text(
                           child: Text(
                             '已听 $doneCount',
                             style: TextStyle(
-                                fontSize: 12, color: AppTheme.accent),
+                                fontSize: 12, color: AppTheme.toneBrand),
                           ),
                         ),
                       const Spacer(),
+                      if (chapters.isNotEmpty && (currentIdx >= 0 || hasProgress))
+                        IconButton(
+                          onPressed: () => _scrollToChapter(
+                            currentIdx >= 0 ? currentIdx : resumeIndex,
+                            chapters.length,
+                          ),
+                          tooltip: '定位当前章节',
+                          icon: Icon(Icons.my_location_rounded,
+                              size: 18, color: AppTheme.toneBrand),
+                        ),
                       TextButton.icon(
                         onPressed: chapters.isEmpty
                             ? null
@@ -228,6 +246,7 @@ Text(
                 child: RefreshIndicator(
                   onRefresh: refresh,
                   child: ListView(
+                    controller: _listCtrl,
                     padding: const EdgeInsets.only(bottom: 24),
                     children: [
                       headerSection,
@@ -263,6 +282,7 @@ Text(
                     child: RefreshIndicator(
                       onRefresh: refresh,
                       child: ListView(
+                        controller: _listCtrl,
                         padding: const EdgeInsets.only(bottom: 24),
                         children: [
                           sectionHeader,
@@ -410,7 +430,7 @@ Text(
                 onShelf
                     ? Icons.collections_bookmark_rounded
                     : Icons.bookmark_add_outlined,
-                color: onShelf ? AppTheme.accent : AppTheme.textSub,
+                color: onShelf ? AppTheme.toneBrand : AppTheme.textSub,
               ),
             ),
             const SizedBox(width: 12),
@@ -469,7 +489,7 @@ Text(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
           Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const PlayerPage()),
+            PlayerPage.route(),
           );
         },
         child: Padding(
@@ -487,7 +507,7 @@ Text(
                       player.isPlaying ? '正在播放' : '已暂停',
                       style: TextStyle(
                         fontSize: 11,
-                        color: AppTheme.accent,
+                        color: AppTheme.toneBrand,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -505,13 +525,13 @@ Text(
                 ),
               ),
               if (player.loading)
-                const Padding(
-                  padding: EdgeInsets.all(10),
+                Padding(
+                  padding: const EdgeInsets.all(10),
                   child: SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: AppTheme.accent),
+                        strokeWidth: 2, color: AppTheme.toneBrand),
                   ),
                 )
               else
@@ -521,7 +541,7 @@ Text(
                     player.isPlaying
                         ? Icons.pause_rounded
                         : Icons.play_arrow_rounded,
-                    color: AppTheme.accent,
+                    color: AppTheme.toneBrand,
                     size: 28,
                   ),
                 ),
@@ -583,6 +603,22 @@ Text(
   }
 
   /// 目录显示顺序：默认正序，可切换倒序
+  void _scrollToChapter(int targetIdx, int total) {
+    if (!_listCtrl.hasClients || total == 0) return;
+    final visualPos = _reverse ? (total - 1 - targetIdx) : targetIdx;
+    // Approximate header (~220px) + chapter row (~48px)
+    final offset = (220.0 + (visualPos - 1) * 48.0).clamp(
+      0.0,
+      _listCtrl.position.maxScrollExtent,
+    );
+    HapticFeedback.selectionClick();
+    _listCtrl.animateTo(
+      offset,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   List<int> _orderedIndexes(int count) {
     final list = List<int>.generate(count, (i) => i);
     if (_reverse) return list.reversed.toList();
@@ -599,7 +635,7 @@ Text(
     }
     if (!mounted) return;
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const PlayerPage()),
+      PlayerPage.route(),
     );
   }
 
@@ -657,6 +693,7 @@ Text(
   }
 
   Future<void> _playFrom(int index) async {
+    HapticFeedback.selectionClick();
     final player = context.read<BookPlayer>();
     player.flushProgress();
     await player.playBook(_book!, resumeIndex: index);
@@ -705,14 +742,14 @@ class _ChapterTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color titleColor;
     if (isCurrent) {
-      titleColor = AppTheme.accent;
+      titleColor = AppTheme.toneBrand;
     } else if (listened) {
       titleColor = AppTheme.textHint;
     } else {
       titleColor = AppTheme.textMain;
     }
     final numberColor = isCurrent
-        ? AppTheme.accent
+        ? AppTheme.toneBrand
         : (listened ? AppTheme.textHint : AppTheme.textSub);
 
     return InkWell(
@@ -723,7 +760,7 @@ class _ChapterTile extends StatelessWidget {
           children: [
             if (isPlaying)
                Icon(Icons.graphic_eq_rounded,
-                  size: 18, color: AppTheme.accent)
+                  size: 18, color: AppTheme.toneBrand)
             else if (_hasOwnIndex)
               SizedBox(
                 width: 18,
@@ -811,14 +848,14 @@ class _CacheButton extends StatelessWidget {
               height: 13,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: AppTheme.accent,
+                color: AppTheme.toneBrand,
                 value: task.progress > 0 ? task.progress : null,
               ),
             ),
             const SizedBox(width: 3),
             Text(
               '${(task.progress * 100).round()}%',
-              style: TextStyle(fontSize: 10, color: AppTheme.accent),
+              style: TextStyle(fontSize: 10, color: AppTheme.toneBrand),
             ),
           ],
         ),
@@ -833,7 +870,7 @@ class _CacheButton extends StatelessWidget {
         child: cached
             ? Text(
                 '已缓存',
-                style: TextStyle(fontSize: 11, color: AppTheme.accent),
+                style: TextStyle(fontSize: 11, color: AppTheme.toneBrand),
               )
             : Icon(Icons.download_rounded,
                 size: 18, color: AppTheme.textHint),

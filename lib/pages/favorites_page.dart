@@ -7,7 +7,7 @@ import '../widgets/book_cards.dart';
 import '../widgets/shelf_common.dart';
 import '../widgets/tv_page_scaffold.dart';
 
-/// 我的书架：与书架同源的独立页面
+/// 我的书架：与书架同源的独立页面（统一网格留白与配色）
 class FavoritesPage extends StatelessWidget {
   const FavoritesPage({super.key});
 
@@ -20,7 +20,7 @@ class FavoritesPage extends StatelessWidget {
       actions: [
         if (books.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: 16),
             child: Center(
               child: Text(
                 '${books.length} 本',
@@ -36,19 +36,19 @@ class FavoritesPage extends StatelessWidget {
               subtitle: '播放 1 分钟后会自动加入书架，也可在详情页点书签手动加入',
             )
           : GridView.builder(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: bookGridColumns(context),
-                mainAxisSpacing: 16,
-                crossAxisSpacing: 12,
-                childAspectRatio: 0.52,
+                mainAxisSpacing: 18,
+                crossAxisSpacing: 14,
+                childAspectRatio: 0.54,
               ),
               itemCount: books.length,
               itemBuilder: (context, i) {
                 final sb = books[i];
                 return BookGridItem(
                   book: sb.book,
-                  badge: sb.positionMs > 0
+                  badge: sb.hasProgress
                       ? ShelfProgressBadge(percent: sb.percent)
                       : null,
                   onTap: () => playFromShelf(context, sb),

@@ -623,7 +623,7 @@ class _ContinueCardState extends State<_ContinueCard> {
         await player.resumeShelf(sb);
         if (!context.mounted) return;
         Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const PlayerPage()),
+          PlayerPage.route(),
         );
       },
       onFocusChange: (v) {

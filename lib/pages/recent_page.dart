@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../core/storage/shelf_store.dart';
@@ -10,7 +11,7 @@ import '../widgets/tv_page_scaffold.dart';
 import 'book_detail_page.dart';
 import 'player_page.dart';
 
-/// 最近收听：按最近收听时间排序的在听列表
+/// 最近收听：点击整行直接续播（与书架肌肉记忆一致），右侧提供书籍详情快捷入口
 class RecentPage extends StatelessWidget {
   const RecentPage({super.key});
 
@@ -27,15 +28,35 @@ class RecentPage extends StatelessWidget {
               title: '还没有收听记录',
               subtitle: '开始收听一本书后，这里会显示续听进度',
             )
-          : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              itemCount: items.length,
-              separatorBuilder: (_, _) => Divider(
-                height: 20,
-                thickness: 0.5,
-                color: AppTheme.divider,
-              ),
-              itemBuilder: (context, i) => _RecentTile(sb: items[i]),
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppTheme.surface,
+                    borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+                    boxShadow: AppTheme.softShadow,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: Column(
+                      children: [
+                        for (int i = 0; i < items.length; i++) ...[
+                          _RecentTile(sb: items[i]),
+                          if (i != items.length - 1)
+                            Divider(
+                              height: 1,
+                              indent: 84,
+                              endIndent: 16,
+                              color: AppTheme.divider,
+                            ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
     );
   }
@@ -52,19 +73,35 @@ class _RecentTile extends StatelessWidget {
     final chapter = sb.lastChapterIndex + 1;
 
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => BookDetailPage(bvid: sb.book.bvid),
-          ),
-        );
-      },
+      onTap: () => _resume(context, player),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
         child: Row(
           children: [
-            BookCover(url: sb.book.pic, width: 56, height: 56),
+            Stack(
+              children: [
+                BookCover(
+                  url: sb.book.pic,
+                  width: 56,
+                  height: 56,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                if (isCurrent && player.isPlaying)
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: const Icon(
+                        Icons.equalizer_rounded,
+                        color: Colors.white,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -73,13 +110,12 @@ class _RecentTile extends StatelessWidget {
                 children: [
                   Text(
                     sb.book.cleanTitle,
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.textMain,
-                      height: 1.3,
+                      color: isCurrent ? AppTheme.toneBrand : AppTheme.textMain,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -89,30 +125,34 @@ class _RecentTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, color: AppTheme.textSub),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 7),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(3),
                     child: LinearProgressIndicator(
                       value: sb.percent,
-                      minHeight: 4,
+                      minHeight: 3.5,
                       backgroundColor: AppTheme.surfaceHigh,
                       valueColor:
-                          AlwaysStoppedAnimation<Color>(AppTheme.accent),
+                          AlwaysStoppedAnimation<Color>(AppTheme.toneBrand),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 4),
             IconButton(
-              tooltip: isCurrent ? '打开播放页' : '继续收听',
-              onPressed: () => _resume(context, player),
+              tooltip: '书籍详情',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => BookDetailPage(bvid: sb.book.bvid),
+                  ),
+                );
+              },
               icon: Icon(
-                isCurrent && player.isPlaying
-                    ? Icons.equalizer_rounded
-                    : Icons.play_circle_fill_rounded,
-                size: 36,
-                color: AppTheme.accent,
+                Icons.chevron_right_rounded,
+                size: 22,
+                color: AppTheme.textHint,
               ),
             ),
           ],
@@ -122,17 +162,14 @@ class _RecentTile extends StatelessWidget {
   }
 
   Future<void> _resume(BuildContext context, BookPlayer player) async {
+    HapticFeedback.selectionClick();
     if (player.book?.bvid == sb.book.bvid && player.loaded) {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const PlayerPage()),
-      );
+      Navigator.of(context).push(PlayerPage.route());
       return;
     }
     player.flushProgress();
+    final navigator = Navigator.of(context);
+    navigator.push(PlayerPage.route());
     await player.resumeShelf(sb);
-    if (!context.mounted) return;
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const PlayerPage()),
-    );
   }
 }

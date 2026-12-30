@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../core/storage/follow_store.dart';
@@ -18,7 +19,7 @@ import '../widgets/tv_page_scaffold.dart';
 import 'book_detail_page.dart';
 import 'up_home_page.dart';
 
-/// 独立搜索页：上拉加载下一页；未搜索时展示历史 + 热门
+/// 独立搜索页：对齐静读无边框胶囊搜索栏与低饱和黛蓝风格
 class SearchPage extends StatefulWidget {
   final String? initialKeyword;
   final bool autofocus;
@@ -33,7 +34,6 @@ class _SearchPageState extends State<SearchPage> {
   final _focusNode = FocusNode();
   final _bili = BiliApi.instance;
 
-  /// 0 = 视频（有声小说），1 = UP 主
   int _tab = 0;
   static const _tabs = ['听书', 'UP主'];
 
@@ -43,7 +43,6 @@ class _SearchPageState extends State<SearchPage> {
   bool _loadingMore = false;
   bool _noMore = false;
   String? _error;
-  /// 切换标签时的加载中（此时保持旧数据，页面不跳动）
   bool _switching = false;
 
   int _page = 1;
@@ -59,11 +58,9 @@ class _SearchPageState extends State<SearchPage> {
   void initState() {
     super.initState();
     _scrollController.addListener(_scrollListener);
-    // 电视字母键盘直接改 controller，需要重建以更新清除按钮/结果提示
     _controller.addListener(_onTextChanged);
     if (widget.autofocus) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        // 电视上不自动弹系统输入法，改用右侧字母键盘
         if (mounted && !TvMode.isTv(context)) _focusNode.requestFocus();
       });
     }
@@ -77,7 +74,6 @@ class _SearchPageState extends State<SearchPage> {
     if (mounted) setState(() {});
   }
 
-  /// 电视遥控器字母键盘：追加一个字符，光标放到末尾
   void _appendChar(String c) {
     final next = _controller.text + c;
     _controller.value = TextEditingValue(
@@ -90,7 +86,6 @@ class _SearchPageState extends State<SearchPage> {
     final text = _controller.text;
     if (text.isEmpty) return;
     var cut = text.length - 1;
-    // 避免把中文/emoji 的代理对截成半个字符
     if (cut > 0) {
       final last = text.codeUnitAt(text.length - 1);
       final prev = text.codeUnitAt(text.length - 2);
@@ -105,9 +100,7 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  void _clearText() {
-    _controller.clear();
-  }
+  void _clearText() => _controller.clear();
 
   @override
   void dispose() {
@@ -141,7 +134,6 @@ class _SearchPageState extends State<SearchPage> {
     final kw = _controller.text.trim();
     if (kw.isEmpty) return;
     FocusScope.of(context).unfocus();
-    // 切换标签触发的加载不重复写搜索历史
     if (recordHistory) {
       context.read<SearchHistoryStore>().add(kw);
     }
@@ -186,8 +178,6 @@ class _SearchPageState extends State<SearchPage> {
       setState(() {
         _results = list;
         _loading = false;
-        // 用「原始条数」判断是否还有下一页：听书过滤后可能不足一页，
-        // 但后面仍有结果，按过滤后的长度判断会误判成到底。
         if (rawCount < _pageSize) _noMore = true;
       });
     } catch (e) {
@@ -199,11 +189,11 @@ class _SearchPageState extends State<SearchPage> {
     }
   }
 
-/// 切换「听书 / UP主」：先把数据取回来再整体替换，切换过程中页面不闪不跳
   Future<void> _switchTab(int i) async {
     if (_tab == i || _switching) return;
     final kw = _controller.text.trim();
     if (kw.isEmpty) return;
+    HapticFeedback.selectionClick();
     setState(() => _switching = true);
     try {
       List<Book>? books;
@@ -226,8 +216,6 @@ class _SearchPageState extends State<SearchPage> {
         _error = null;
         _page = 1;
         _total = 0;
-        // 必须按「原始条数」判断是否到底：听书过滤后常不足一页，
-        // 用过滤后的长度会导致第二页永远加载不出来。
         _noMore = (i == 1) ? (_ups.length < _pageSize) : (rawCount < _pageSize);
       });
     } catch (e) {
@@ -238,11 +226,10 @@ class _SearchPageState extends State<SearchPage> {
     }
   }
 
-  /// 上拉分页：加载下一页并追加到列表尾部
   Future<void> _loadMore() async {
     final kw = _controller.text.trim();
     if (kw.isEmpty || _loading || _loadingMore || _noMore) return;
-    if (_tab == 1) return; // UP 主一次性返回，不分页
+    if (_tab == 1) return;
     if (_total > 0 && _page * _pageSize >= _total) {
       if (mounted) setState(() => _noMore = true);
       return;
@@ -262,20 +249,18 @@ class _SearchPageState extends State<SearchPage> {
         _page = nextPage;
         _results = [..._results, ...list];
         _loadingMore = false;
-        // 原始条数不足一页才是真的到底（听书过滤会少于 pageSize）
         if (rawCount < _pageSize) _noMore = true;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() => _loadingMore = false);
-      final messenger = ScaffoldMessenger.of(context);
-      messenger.showSnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('加载更多失败，上滑重试'),
           duration: const Duration(seconds: 1),
           action: SnackBarAction(
             label: '重试',
-            textColor: AppTheme.accent,
+            textColor: AppTheme.accentSoft,
             onPressed: _loadMore,
           ),
         ),
@@ -288,26 +273,27 @@ class _SearchPageState extends State<SearchPage> {
     _search();
   }
 
-  /// 清空历史前弹窗确认
   Future<void> _confirmClearHistory(
       BuildContext context, SearchHistoryStore history) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('清空搜索历史'),
-        content: const Text('确定要清空全部搜索历史吗？此操作不可撤销。'),
+        backgroundColor: AppTheme.surface,
+        title: Text('清空搜索历史',
+            style: TextStyle(color: AppTheme.textMain, fontSize: 17)),
+        content: Text('确定要清空全部搜索历史吗？此操作不可撤销。',
+            style: TextStyle(color: AppTheme.textSub, fontSize: 13.5)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text('取消', style: TextStyle(color: AppTheme.textSub)),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppTheme.accentViolet,
-            ),
+          TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('清空'),
+            child: Text(
+              '清空',
+              style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+            ),
           ),
         ],
       ),
@@ -319,7 +305,6 @@ class _SearchPageState extends State<SearchPage> {
   Widget build(BuildContext context) {
     final wide = TvMode.useWideLayout(context);
     final mq = MediaQuery.sizeOf(context);
-    // 宽屏且高度充足时才挂字母键盘，避免手机横屏 411dp 高度溢出
     final showKeyboard = wide &&
         (TvMode.isTv(context) || (mq.width >= 960 && mq.height >= 560));
     final fab = _showTopButton
@@ -336,23 +321,14 @@ class _SearchPageState extends State<SearchPage> {
     final content = Column(
       children: [
         _buildSearchBar(wide),
-        // 搜索框在上、切换在下；搜索出结果后才出现
         if (_hasSearched) _buildTabs(),
         Expanded(child: _buildBody()),
       ],
     );
 
     if (wide) {
-      // 宽屏：返回/标题/关闭压进 44dp 细栏，右侧固定字母键盘供遥控器输入
       return TvPageScaffold(
         title: const Text('搜索'),
-        actions: [
-          IconButton(
-            tooltip: '回到发现页',
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: Icon(Icons.close_rounded, color: AppTheme.textSub),
-          ),
-        ],
         floatingActionButton: fab,
         body: Row(
           children: [
@@ -376,67 +352,57 @@ class _SearchPageState extends State<SearchPage> {
       appBar: AppBar(
         title: const Text('搜索'),
         titleSpacing: 0,
-        actions: [
-          IconButton(
-            tooltip: '回到发现页',
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: Icon(Icons.close_rounded,
-                color: AppTheme.textSub),
-          ),
-        ],
       ),
       floatingActionButton: fab,
       body: content,
     );
   }
 
+  /// 静读风格无边框柔和胶囊搜索栏
   Widget _buildSearchBar(bool wide) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, wide ? 2 : 6, 16, wide ? 8 : 12),
-      child: Container(
-        height: wide ? 46 : 50,
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: AppTheme.accentGradient,
-          boxShadow: [
-            BoxShadow(
-              color: AppTheme.accent.withValues(alpha: 0.22),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
+      padding: EdgeInsets.fromLTRB(16, wide ? 2 : 4, 16, wide ? 8 : 10),
+      child: SizedBox(
+        height: 46,
+        child: TextField(
+          controller: _controller,
+          focusNode: _focusNode,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (_) => _search(),
+          style: TextStyle(fontSize: 14.5, color: AppTheme.textMain),
+          decoration: InputDecoration(
+            hintText: '搜索书名 / 作者 / 主播',
+            hintStyle: TextStyle(fontSize: 14.5, color: AppTheme.textHint),
+            prefixIcon: Icon(
+              Icons.search_rounded,
+              color: AppTheme.textSub,
+              size: 20,
             ),
-          ],
-        ),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            color: AppTheme.surface,
-          ),
-          child: TextField(
-            controller: _controller,
-            focusNode: _focusNode,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _search(),
-            style: TextStyle(fontSize: 15, color: AppTheme.textMain),
-            decoration: InputDecoration(
-              hintText: '搜索书名 / 作者 / 主播',
-              hintStyle: TextStyle(
-                  fontSize: 14, color: AppTheme.textHint),
-              prefixIcon: Icon(Icons.manage_search_rounded,
-                  color: AppTheme.accent),
-              suffixIcon: _controller.text.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: Icon(Icons.cancel_rounded,
-                          color: AppTheme.textHint, size: 18),
-                      onPressed: _clearText,
+            suffixIcon: _controller.text.isEmpty
+                ? null
+                : IconButton(
+                    icon: Icon(
+                      Icons.cancel_rounded,
+                      color: AppTheme.textHint,
+                      size: 18,
                     ),
-              // 关闭主题自带的浅色填充与边框，内层只承接渐变描边
-              filled: false,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16, vertical: 13),
+                    onPressed: _clearText,
+                  ),
+            filled: true,
+            fillColor: AppTheme.surfaceHigh,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(24),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(24),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(24),
+              borderSide: BorderSide(color: AppTheme.toneBrand, width: 1.1),
             ),
           ),
         ),
@@ -444,10 +410,9 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  /// 听书 / UP主 切换（搜索框下方，搜索后才出现）
   Widget _buildTabs() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
       child: Row(
         children: [
           Expanded(
@@ -456,8 +421,7 @@ class _SearchPageState extends State<SearchPage> {
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
                 color: AppTheme.surfaceHigh,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppTheme.divider, width: 0.5),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Row(
                 children: List.generate(_tabs.length, (i) {
@@ -472,15 +436,16 @@ class _SearchPageState extends State<SearchPage> {
               ),
             ),
           ),
-          // 切换时的轻量指示：不清空列表，页面保持不跳动
           if (_switching)
-            const Padding(
-              padding: EdgeInsets.only(left: 12),
+            Padding(
+              padding: const EdgeInsets.only(left: 12),
               child: SizedBox(
                 width: 16,
                 height: 16,
                 child: CircularProgressIndicator(
-                    strokeWidth: 2, color: AppTheme.accent),
+                  strokeWidth: 2,
+                  color: AppTheme.toneBrand,
+                ),
               ),
             ),
         ],
@@ -491,7 +456,7 @@ class _SearchPageState extends State<SearchPage> {
   Widget _buildBody() {
     if (_loading) {
       return Center(
-        child: CircularProgressIndicator(color: AppTheme.accent),
+        child: CircularProgressIndicator(color: AppTheme.toneBrand),
       );
     }
     if (_error != null) {
@@ -548,7 +513,6 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  /// UP 主搜索结果：关注后可直接只看这一个人的内容
   Widget _buildUpList() {
     final follows = context.watch<FollowStore>();
     return ListView.builder(
@@ -564,10 +528,9 @@ class _SearchPageState extends State<SearchPage> {
           leading: CircleAvatar(
             radius: 22,
             backgroundColor: AppTheme.surfaceHigh,
-            backgroundImage:
-                up.face.isNotEmpty ? NetworkImage(up.face) : null,
+            backgroundImage: up.face.isNotEmpty ? NetworkImage(up.face) : null,
             child: up.face.isEmpty
-                ? Icon(Icons.person, color: AppTheme.accent)
+                ? Icon(Icons.person_rounded, color: AppTheme.toneBrand)
                 : null,
           ),
           title: Text(
@@ -575,7 +538,7 @@ class _SearchPageState extends State<SearchPage> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 14.5,
               fontWeight: FontWeight.w600,
               color: AppTheme.textMain,
             ),
@@ -590,10 +553,22 @@ class _SearchPageState extends State<SearchPage> {
             style: TextStyle(fontSize: 12, color: AppTheme.textSub),
           ),
           trailing: FilledButton.tonal(
-            onPressed: () => follows.toggle(up),
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              follows.toggle(up);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(following ? '已取消关注 ${up.name}' : '已关注 ${up.name}'),
+                  duration: const Duration(seconds: 1),
+                ),
+              );
+            },
             style: FilledButton.styleFrom(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              backgroundColor:
+                  following ? AppTheme.surfaceHigh : AppTheme.accentTint,
+              foregroundColor:
+                  following ? AppTheme.textSub : AppTheme.textMain,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               minimumSize: const Size(0, 30),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
@@ -612,51 +587,42 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  /// 结果列表的顶部提示条：当前关键词
   Widget _buildResultsHeader() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      child: Row(
-        children: [
-          Icon(Icons.manage_search_rounded,
-              size: 15, color: AppTheme.accent),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                style: TextStyle(fontSize: 13, color: AppTheme.textSub),
-                children: [
-                  const TextSpan(text: '“'),
-                  TextSpan(
-                    text: _controller.text.trim(),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.accent,
-                    ),
-                  ),
-                  const TextSpan(text: '” 的搜索结果'),
-                ],
+      child: Text.rich(
+        TextSpan(
+          style: TextStyle(fontSize: 12.5, color: AppTheme.textSub),
+          children: [
+            const TextSpan(text: '“'),
+            TextSpan(
+              text: _controller.text.trim(),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: AppTheme.toneBrand,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
-          ),
-        ],
+            const TextSpan(text: '” 的搜索结果'),
+          ],
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }
 
-  /// 列表尾部：加载中 / 到底了
   Widget _buildFooter() {
     if (_loadingMore) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 16),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
         child: Center(
           child: SizedBox(
             width: 22,
             height: 22,
             child: CircularProgressIndicator(
-                strokeWidth: 2.5, color: AppTheme.accent),
+              strokeWidth: 2.4,
+              color: AppTheme.toneBrand,
+            ),
           ),
         ),
       );
@@ -675,28 +641,29 @@ class _SearchPageState extends State<SearchPage> {
     return const SizedBox(height: 12);
   }
 
-  /// 未搜索时的建议区：搜索历史 + 热门搜索
   Widget _buildSuggest() {
     final history = context.watch<SearchHistoryStore>();
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      padding: const EdgeInsets.fromLTRB(18, 6, 18, 24),
       children: [
         if (history.items.isNotEmpty) ...[
           _SectionHeader(
             title: '搜索历史',
-            icon: Icons.history_rounded,
             trailing: IconButton(
               tooltip: '清空历史',
               onPressed: () => _confirmClearHistory(context, history),
-              icon: Icon(Icons.delete_sweep_outlined,
-                  color: AppTheme.textSub, size: 20),
+              icon: Icon(
+                Icons.delete_outline_rounded,
+                color: AppTheme.textSub,
+                size: 19,
+              ),
               visualDensity: VisualDensity.compact,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Wrap(
-            spacing: 10,
-            runSpacing: 10,
+            spacing: 8,
+            runSpacing: 8,
             children: history.items
                 .map((k) => _KeywordChip(
                       label: k,
@@ -707,14 +674,11 @@ class _SearchPageState extends State<SearchPage> {
           ),
           const SizedBox(height: 24),
         ],
-        _SectionHeader(
-          title: '热门搜索',
-          icon: Icons.local_fire_department_rounded,
-        ),
-        const SizedBox(height: 12),
+        const _SectionHeader(title: '热门搜索'),
+        const SizedBox(height: 10),
         Wrap(
-          spacing: 10,
-          runSpacing: 10,
+          spacing: 8,
+          runSpacing: 8,
           children: DiscoverSeeds.hotKeys
               .asMap()
               .entries
@@ -727,47 +691,21 @@ class _SearchPageState extends State<SearchPage> {
               )
               .toList(),
         ),
-        const SizedBox(height: 32),
-        Center(
-          child: Column(
-            children: [
-              ShaderMask(
-                shaderCallback: (rect) => const LinearGradient(
-                  colors: [AppTheme.accentSoft, AppTheme.accentLilac],
-                ).createShader(rect),
-                child: const Icon(Icons.auto_stories_rounded, size: 40),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '发现 · 收听 · 一路在听',
-                style: TextStyle(fontSize: 12, color: AppTheme.textHint),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }
 }
 
-/// 建议区小标题
 class _SectionHeader extends StatelessWidget {
   final String title;
-  final IconData icon;
   final Widget? trailing;
 
-  const _SectionHeader({
-    required this.title,
-    required this.icon,
-    this.trailing,
-  });
+  const _SectionHeader({required this.title, this.trailing});
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: AppTheme.accent),
-        const SizedBox(width: 6),
         Text(
           title,
           style: TextStyle(
@@ -783,8 +721,6 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// 关键词胶囊：历史条目带删除钮
-/// 听书 / UP主 分段切换：遥控器可聚焦，聚焦时显示描边
 class _TabToggle extends StatefulWidget {
   final String label;
   final bool active;
@@ -810,25 +746,25 @@ class _TabToggleState extends State<_TabToggle> {
       onFocusChange: (v) {
         if (mounted && v != _focused) setState(() => _focused = v);
       },
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: BorderRadius.circular(15),
       child: FocusRing(
         focused: _focused,
-        borderRadius: BorderRadius.circular(9),
-        // 激活项底色是品牌色，聚焦改描白边保证可见
+        borderRadius: BorderRadius.circular(15),
         color: widget.active ? Colors.white : null,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: widget.active ? AppTheme.accent : Colors.transparent,
-            borderRadius: BorderRadius.circular(9),
+            color: widget.active ? AppTheme.surface : Colors.transparent,
+            borderRadius: BorderRadius.circular(15),
+            boxShadow: widget.active ? AppTheme.softShadow : null,
           ),
           child: Text(
             widget.label,
             style: TextStyle(
               fontSize: 13,
-              fontWeight: widget.active ? FontWeight.w700 : FontWeight.w400,
-              color: widget.active ? Colors.white : AppTheme.textSub,
+              fontWeight: widget.active ? FontWeight.w600 : FontWeight.w400,
+              color: widget.active ? AppTheme.textMain : AppTheme.textSub,
             ),
           ),
         ),
@@ -871,13 +807,12 @@ class _KeywordChipState extends State<_KeywordChip> {
           padding: EdgeInsets.only(
             left: 14,
             right: widget.onDelete == null ? 14 : 6,
-            top: 8,
-            bottom: 8,
+            top: 7,
+            bottom: 7,
           ),
           decoration: BoxDecoration(
             color: AppTheme.surfaceHigh,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppTheme.divider, width: 0.5),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -901,8 +836,11 @@ class _KeywordChipState extends State<_KeywordChip> {
                     width: 1.5,
                     child: Padding(
                       padding: const EdgeInsets.all(4),
-                      child: Icon(Icons.close_rounded,
-                          size: 14, color: AppTheme.textHint),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 14,
+                        color: AppTheme.textHint,
+                      ),
                     ),
                   ),
                 ),
@@ -914,7 +852,6 @@ class _KeywordChipState extends State<_KeywordChip> {
   }
 }
 
-/// 热门关键词：前置排名角标，前 3 名高亮
 class _RankChip extends StatefulWidget {
   final int rank;
   final String label;
@@ -938,12 +875,6 @@ class _RankChipState extends State<_RankChip> {
     final rank = widget.rank;
     final label = widget.label;
     final top = rank <= 3;
-    final rankColor = switch (rank) {
-      1 => AppTheme.accentSoft,
-      2 => AppTheme.accent,
-      3 => AppTheme.accentViolet,
-      _ => AppTheme.textHint,
-    };
     return InkWell(
       onTap: widget.onTap,
       onFocusChange: (v) {
@@ -954,39 +885,23 @@ class _RankChipState extends State<_RankChip> {
         focused: _focused,
         borderRadius: BorderRadius.circular(20),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
           decoration: BoxDecoration(
-            color: top
-                ? AppTheme.accent.withValues(alpha: 0.08)
-                : AppTheme.surfaceHigh,
+            color: top ? AppTheme.accentTint : AppTheme.surfaceHigh,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color:
-                  top ? rankColor.withValues(alpha: 0.45) : AppTheme.divider,
-              width: 0.8,
-            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 18,
-                height: 18,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: top ? rankColor : AppTheme.divider,
-                ),
-                child: Text(
-                  '$rank',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: top ? AppTheme.surface : AppTheme.textSub,
-                  ),
+              Text(
+                '$rank',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: top ? AppTheme.toneBrand : AppTheme.textHint,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 7),
               Text(
                 label,
                 style: TextStyle(

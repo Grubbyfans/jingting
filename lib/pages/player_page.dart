@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -18,10 +19,34 @@ import '../utils/format.dart';
 import '../widgets/book_cover.dart';
 import 'book_detail_page.dart';
 import 'cache_sheet.dart';
+import 'sleep_timer_page.dart';
 
-/// 全屏播放页（PiliPlus 风格）
+/// 全屏播放页：静读黛蓝素雅风格，支持底部滑入/下拉关闭、触觉反馈、目录自动定位
 class PlayerPage extends StatefulWidget {
   const PlayerPage({super.key});
+
+  /// 从底部平滑滑入的播放页路由
+  static Route<void> route() {
+    return PageRouteBuilder<void>(
+      transitionDuration: const Duration(milliseconds: 280),
+      reverseTransitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (_, _, _) => const PlayerPage(),
+      transitionsBuilder: (_, animation, _, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 1),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        );
+      },
+    );
+  }
 
   @override
   State<PlayerPage> createState() => _PlayerPageState();
@@ -29,12 +54,9 @@ class PlayerPage extends StatefulWidget {
 
 class _PlayerPageState extends State<PlayerPage> {
   double _dragValue = -1;
-
-  /// 播放键是否持有遥控器/键盘焦点（TV 端画描边提示）
   bool _playFocused = false;
+  double _dismissDrag = 0;
 
-  /// 提前抓住播放器引用：在 dispose() 里再 context.read 会触发
-  /// provider 的「查找已失活 widget 的祖先」断言。
   BookPlayer? _playerRef;
 
   @override
@@ -64,13 +86,42 @@ class _PlayerPageState extends State<PlayerPage> {
           ),
         ),
         body: Center(
-          child: player.loading
-              ?  CircularProgressIndicator(color: AppTheme.accent)
-              : Text(
-                  player.error ?? '尚未播放任何内容',
-                  style:  TextStyle(
-                      fontSize: 13, color: AppTheme.textSub),
-                ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: player.loading
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(color: AppTheme.toneBrand),
+                      const SizedBox(height: 16),
+                      if (player.book != null)
+                        Text(
+                          player.book!.cleanTitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.textMain,
+                          ),
+                        ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '正在加载音频…',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: AppTheme.textSub,
+                        ),
+                      ),
+                    ],
+                  )
+                : Text(
+                    player.error ?? '尚未播放任何内容',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13.5, color: AppTheme.textSub),
+                  ),
+          ),
         ),
       );
     }
@@ -78,42 +129,57 @@ class _PlayerPageState extends State<PlayerPage> {
     final book = player.book!;
     final chapter = player.currentChapter;
 
-    return Scaffold(
-      backgroundColor: AppTheme.bg,
-      body: Stack(
-        children: [
-          // 背景模糊封面
-          Positioned.fill(
-            child: book.pic.isEmpty
-                ? Container(color: AppTheme.surface)
-                : Image.network(
-                    Book.normalizePic(book.pic),
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
-                        Container(color: AppTheme.surface),
-                  ),
-          ),
-          Positioned.fill(
-            child: BackdropFilter(
-              filter: _playerBlur,
-              child: DecoratedBox(
-                decoration: BoxDecoration(color: AppTheme.scrim),
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onVerticalDragUpdate: (d) {
+        if (_dragValue >= 0) return;
+        if (d.delta.dy > 0) _dismissDrag += d.delta.dy;
+      },
+      onVerticalDragEnd: (d) {
+        if (_dragValue >= 0) {
+          _dismissDrag = 0;
+          return;
+        }
+        final v = d.primaryVelocity ?? 0;
+        if (_dismissDrag > 90 || v > 520) {
+          HapticFeedback.selectionClick();
+          Navigator.of(context).maybePop();
+        }
+        _dismissDrag = 0;
+      },
+      onVerticalDragCancel: () => _dismissDrag = 0,
+      child: Scaffold(
+        backgroundColor: AppTheme.bg,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: book.pic.isEmpty
+                  ? Container(color: AppTheme.surface)
+                  : Image.network(
+                      Book.normalizePic(book.pic),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          Container(color: AppTheme.surface),
+                    ),
+            ),
+            Positioned.fill(
+              child: BackdropFilter(
+                filter: _playerBlur,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: AppTheme.scrim),
+                ),
               ),
             ),
-          ),
-          // 透明 Material：让下方各 InkWell/IconButton 的焦点水波画在封面
-          // 蒙层之上，否则会被背景 Stack 的不透明图层盖住（TV 聚焦时看不见）
-          Material(
-            type: MaterialType.transparency,
-            child: SafeArea(child: _buildMain(player, book, chapter)),
-          ),
-        ],
+            Material(
+              type: MaterialType.transparency,
+              child: SafeArea(child: _buildMain(player, book, chapter)),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  /// 主内容：竖屏（手机）保持单列；横屏（平板/电视）左右分栏——
-  /// 左侧大封面，右侧标题 + 进度 + 控制，充分利用宽幅空间。
   Widget _buildMain(BookPlayer player, Book book, Chapter? chapter) {
     return LayoutBuilder(
       builder: (context, cons) {
@@ -142,7 +208,6 @@ class _PlayerPageState extends State<PlayerPage> {
                     flex: 6,
                     child: LayoutBuilder(
                       builder: (context, rc) {
-                        // 矮横屏（手机横过来）自动收紧间距，保证整屏放下、不滚动
                         final dense = rc.maxHeight < 560;
                         return Center(
                           child: ConstrainedBox(
@@ -190,9 +255,11 @@ class _PlayerPageState extends State<PlayerPage> {
               : player.isOffline
                   ? '离线播放中'
                   : '正在收听',
-          style:  TextStyle(
-              fontSize: 14,
-              color: player.isOffline ? AppTheme.accent : AppTheme.textSub),
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: player.isOffline ? AppTheme.toneBrand : AppTheme.textSub,
+          ),
         ),
         const Spacer(),
         IconButton(
@@ -204,7 +271,6 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
-  /// 分享原作品链接（哔哩哔哩）
   Future<void> _share(BookPlayer player) async {
     final b = player.book;
     if (b == null) return;
@@ -225,133 +291,191 @@ class _PlayerPageState extends State<PlayerPage> {
     }
   }
 
+  /// 目录弹窗：打开时自动滚动到当前播放章节，并支持正序/倒序切换
   void _showChapterSheet(BookPlayer player) {
     final chapters = player.chapters;
     if (chapters.isEmpty) return;
     final shelf = context.read<ShelfStore>();
     final bvid = player.book?.bvid ?? '';
+    const itemExtent = 48.0;
+    final initialOffset = math.max(0.0, (player.index - 2) * itemExtent);
+    final scrollCtrl = ScrollController(initialScrollOffset: initialOffset);
+    var reverse = false;
+
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       scrollControlDisabledMaxHeightRatio: 0.8,
       builder: (ctx) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: Row(
-                  children: [
-                     Icon(Icons.format_list_bulleted,
-                        size: 18, color: AppTheme.accent),
-                    const SizedBox(width: 8),
-                    Text(
-                      '目录 · ${chapters.length} 章',
-                      style:  TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.textMain,
-                      ),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      tooltip: '从头播放',
-                      icon:  Icon(Icons.replay, color: AppTheme.textSub),
-                      onPressed: () {
-                        Navigator.of(ctx).pop();
-                        player.playChapterIndex(0);
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: chapters.length,
-                  itemBuilder: (ctx, i) {
-                    final c = chapters[i];
-                    final active = i == player.index;
-                    final done = bvid.isNotEmpty && shelf.isChapterDone(bvid, c.cid);
-                    return ListTile(
-                      dense: true,
-                      leading: active
-                          ?  Icon(Icons.graphic_eq_rounded,
-                              size: 18, color: AppTheme.accent)
-                          : SizedBox(
-                              width: 18,
-                              child: done
-                                  ? Icon(Icons.check_rounded,
-                                      size: 15, color: AppTheme.textHint)
-                                  : Text(
-                                      '${i + 1}',
-                                      textAlign: TextAlign.center,
-                                      style:  TextStyle(
-                                          fontSize: 13, color: AppTheme.textSub),
-                                    ),
-                            ),
-                      title: Text(
-                        '${c.page} · ${c.part}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight:
-                              active ? FontWeight.w700 : FontWeight.w400,
-                          color: active
-                              ? AppTheme.accent
-                              : (done ? AppTheme.textHint : AppTheme.textMain),
+        return StatefulBuilder(
+          builder: (ctx, setSheet) {
+            return SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 2, 10, 8),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.format_list_bulleted_rounded,
+                          size: 19,
+                          color: AppTheme.toneBrand,
                         ),
-                      ),
-                      trailing: Text(
-                        c.durationText,
-                        style:  TextStyle(
-                            fontSize: 12, color: AppTheme.textHint),
-                      ),
-                      onTap: () {
-                        Navigator.of(ctx).pop();
-                        player.playChapterIndex(i);
+                        const SizedBox(width: 8),
+                        Text(
+                          '目录 · ${chapters.length} 章',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.textMain,
+                          ),
+                        ),
+                        const Spacer(),
+                        TextButton.icon(
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            setSheet(() => reverse = !reverse);
+                          },
+                          icon: Icon(
+                            reverse
+                                ? Icons.arrow_downward_rounded
+                                : Icons.arrow_upward_rounded,
+                            size: 15,
+                            color: AppTheme.textSub,
+                          ),
+                          label: Text(
+                            reverse ? '倒序' : '正序',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: AppTheme.textSub,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: '从头播放',
+                          icon: Icon(Icons.replay_rounded,
+                              size: 20, color: AppTheme.textSub),
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            Navigator.of(ctx).pop();
+                            player.playChapterIndex(0);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: ListView.builder(
+                      controller: scrollCtrl,
+                      shrinkWrap: true,
+                      itemExtent: itemExtent,
+                      itemCount: chapters.length,
+                      itemBuilder: (ctx, idx) {
+                        final i = reverse ? (chapters.length - 1 - idx) : idx;
+                        final c = chapters[i];
+                        final active = i == player.index;
+                        final done =
+                            bvid.isNotEmpty && shelf.isChapterDone(bvid, c.cid);
+                        return ListTile(
+                          dense: true,
+                          leading: active
+                              ? Icon(Icons.graphic_eq_rounded,
+                                  size: 18, color: AppTheme.toneBrand)
+                              : SizedBox(
+                                  width: 22,
+                                  child: done
+                                      ? Icon(Icons.check_rounded,
+                                          size: 15, color: AppTheme.textHint)
+                                      : Text(
+                                          '${i + 1}',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            color: AppTheme.textSub,
+                                          ),
+                                        ),
+                                ),
+                          title: Text(
+                            '${c.page} · ${c.part}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight:
+                                  active ? FontWeight.w700 : FontWeight.w400,
+                              color: active
+                                  ? AppTheme.toneBrand
+                                  : (done
+                                      ? AppTheme.textHint
+                                      : AppTheme.textMain),
+                            ),
+                          ),
+                          trailing: Text(
+                            c.durationText,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.textHint,
+                            ),
+                          ),
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            Navigator.of(ctx).pop();
+                            player.playChapterIndex(i);
+                          },
+                        );
                       },
-                    );
-                  },
-                ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
               ),
-              const SizedBox(height: 8),
-            ],
-          ),
+            );
+          },
         );
       },
-    );
+    ).whenComplete(scrollCtrl.dispose);
   }
 
   Widget _buildCover(Book book) {
     final player = context.watch<BookPlayer>();
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 40),
+        padding: const EdgeInsets.symmetric(horizontal: 42),
         child: AspectRatio(
           aspectRatio: 1,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              BookCover(
-                url: book.pic,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              if (player.loading)
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child:  Center(
-                    child: CircularProgressIndicator(
-                        color: AppTheme.accent),
-                  ),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black
+                      .withValues(alpha: AppTheme.isDark ? 0.38 : 0.14),
+                  blurRadius: 30,
+                  offset: const Offset(0, 14),
                 ),
-            ],
+              ],
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                BookCover(
+                  url: book.pic,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                if (player.loading)
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.38),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Center(
+                      child: CircularProgressIndicator(color: Colors.white),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -385,7 +509,7 @@ class _PlayerPageState extends State<PlayerPage> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style:  TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.textMain,
@@ -405,15 +529,13 @@ class _PlayerPageState extends State<PlayerPage> {
               '第 ${chapter.page} 章 · ${chapter.part}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style:  TextStyle(
-                  fontSize: 13, color: AppTheme.textSub),
+              style: TextStyle(fontSize: 13, color: AppTheme.textSub),
             ),
         ],
       ),
     );
   }
 
-  /// 进度条：高频位置刷新走 ValueListenable，避免整页重建
   Widget _buildProgress(BookPlayer player, Chapter? chapter,
       {bool dense = false}) {
     return ValueListenableBuilder<Duration>(
@@ -436,25 +558,48 @@ class _PlayerPageState extends State<PlayerPage> {
     final progress = duration.inMilliseconds > 0
         ? position.inMilliseconds / duration.inMilliseconds
         : 0.0;
+    final dragging = _dragValue >= 0;
     return Padding(
       padding: dense
           ? const EdgeInsets.fromLTRB(20, 2, 20, 0)
-          : const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          : const EdgeInsets.fromLTRB(20, 10, 20, 0),
       child: Column(
         children: [
+          // 拖动进度条时的目标时间浮层预览，避免手指遮挡时间
+          AnimatedOpacity(
+            duration: const Duration(milliseconds: 120),
+            opacity: dragging ? 1 : 0,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              margin: const EdgeInsets.only(bottom: 2),
+              decoration: BoxDecoration(
+                color: AppTheme.accent,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                Fmt.duration(position),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
-              trackHeight: 3,
+              trackHeight: 3.5,
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-              activeTrackColor: AppTheme.accent,
+              activeTrackColor: AppTheme.toneBrand,
               inactiveTrackColor: AppTheme.divider,
-              thumbColor: AppTheme.accent,
+              thumbColor: AppTheme.toneBrand,
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-              overlayColor: AppTheme.accent.withValues(alpha: 0.2),
+              overlayColor: AppTheme.toneBrand.withValues(alpha: 0.2),
             ),
             child: Slider(
               value: progress.clamp(0.0, 1.0),
               onChangeStart: (_) {
+                HapticFeedback.selectionClick();
                 _dragValue = position.inMilliseconds.toDouble();
               },
               onChanged: (v) {
@@ -476,11 +621,9 @@ class _PlayerPageState extends State<PlayerPage> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(Fmt.duration(position),
-                    style:  TextStyle(
-                        fontSize: 12, color: AppTheme.textSub)),
+                    style: TextStyle(fontSize: 12, color: AppTheme.textSub)),
                 Text(Fmt.duration(duration),
-                    style:  TextStyle(
-                        fontSize: 12, color: AppTheme.textSub)),
+                    style: TextStyle(fontSize: 12, color: AppTheme.textSub)),
               ],
             ),
           ),
@@ -495,28 +638,41 @@ class _PlayerPageState extends State<PlayerPage> {
     final ringRadius = tv ? 48.0 : (dense ? 36.0 : 40.0);
     final ringIcon = tv ? 50.0 : (dense ? 40.0 : 44.0);
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: dense ? 2 : 12),
+      padding: EdgeInsets.symmetric(vertical: dense ? 4 : 14),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           IconButton(
-            iconSize: tv ? 44 : 38,
+            iconSize: tv ? 44 : 36,
             color: player.hasPrev ? AppTheme.textMain : AppTheme.textHint,
             icon: const Icon(Icons.skip_previous_rounded),
-            onPressed: player.hasPrev ? player.previous : null,
+            onPressed: player.hasPrev
+                ? () {
+                    HapticFeedback.selectionClick();
+                    player.previous();
+                  }
+                : null,
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           IconButton(
             tooltip: '后退 15 秒',
-            onPressed: () => player.seekRelative(-15),
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              player.seekRelative(-15);
+            },
             icon: _Seek15Icon(
-                forward: false, color: AppTheme.textSub, size: tv ? 38 : 30),
+              forward: false,
+              color: AppTheme.textSub,
+              size: tv ? 38 : 30,
+            ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           InkResponse(
-            onTap: player.togglePlay,
+            onTap: () {
+              HapticFeedback.lightImpact();
+              player.togglePlay();
+            },
             radius: ringRadius,
-            // TV/遥控器进入播放页时，焦点默认落在播放键上，确认键直接暂停/续播
             autofocus: tv,
             onFocusChange: (v) {
               if (mounted) setState(() => _playFocused = v);
@@ -527,6 +683,13 @@ class _PlayerPageState extends State<PlayerPage> {
               decoration: BoxDecoration(
                 color: AppTheme.accent,
                 shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.accent.withValues(alpha: 0.30),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
                 border: Border.all(
                   color: _playFocused ? Colors.white : Colors.transparent,
                   width: 3,
@@ -541,26 +704,141 @@ class _PlayerPageState extends State<PlayerPage> {
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           IconButton(
             tooltip: '前进 15 秒',
-            onPressed: () => player.seekRelative(15),
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              player.seekRelative(15);
+            },
             icon: _Seek15Icon(
-                forward: true, color: AppTheme.textSub, size: tv ? 38 : 30),
+              forward: true,
+              color: AppTheme.textSub,
+              size: tv ? 38 : 30,
+            ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           IconButton(
-            iconSize: tv ? 44 : 38,
+            iconSize: tv ? 44 : 36,
             color: player.hasNext ? AppTheme.textMain : AppTheme.textHint,
             icon: const Icon(Icons.skip_next_rounded),
-            onPressed: player.hasNext ? player.next : null,
+            onPressed: player.hasNext
+                ? () {
+                    HapticFeedback.selectionClick();
+                    player.next();
+                  }
+                : null,
           ),
         ],
       ),
     );
   }
 
-  /// 音量弹窗：0~200% 拖动调节，快捷档位
+  /// 紧凑规整的单行工具栏：图标在上、短文字在下
+  Widget _buildActionRow(BookPlayer player, {bool dense = false}) {
+    final bookmarkCount =
+        context.watch<BookmarkStore>().countOf(player.book!.bvid);
+    final sleepActive =
+        player.stopAtChapterEnd || player.sleepRemaining > Duration.zero;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, dense ? 2 : 6, 12, dense ? 6 : 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _toolBtn(
+            icon: Icons.speed_rounded,
+            label: player.rate != 1.0 ? player.rateLabel : '倍速',
+            active: player.rate != 1.0,
+            onTap: () => _showSpeedSheet(player),
+          ),
+          _toolBtn(
+            icon: player.volumePct == 0
+                ? Icons.volume_off_rounded
+                : player.volumePct > 1.0
+                    ? Icons.volume_up_rounded
+                    : Icons.volume_down_rounded,
+            label: player.volumePct != 1.0
+                ? '${(player.volumePct * 100).round()}%'
+                : '音量',
+            active: player.volumePct != 1.0,
+            onTap: () => _showVolumeSheet(player),
+          ),
+          _toolBtn(
+            icon: Icons.format_list_bulleted_rounded,
+            label: '目录',
+            onTap: () => _showChapterSheet(player),
+          ),
+          _toolBtn(
+            icon: bookmarkCount > 0
+                ? Icons.bookmarks_rounded
+                : Icons.bookmark_border_rounded,
+            label: bookmarkCount > 0 ? '书签 $bookmarkCount' : '书签',
+            active: bookmarkCount > 0,
+            onTap: () => _showBookmarkSheet(player),
+          ),
+          _toolBtn(
+            icon: sleepActive
+                ? Icons.bedtime_rounded
+                : Icons.bedtime_outlined,
+            label: player.stopAtChapterEnd
+                ? '播完停'
+                : player.sleepRemaining > Duration.zero
+                    ? Fmt.sleepText(player.sleepRemaining)
+                    : '定时',
+            active: sleepActive,
+            onTap: () => _showSleepSheet(player),
+          ),
+          _toolBtn(
+            icon: player.currentCached
+                ? Icons.offline_pin_rounded
+                : Icons.download_for_offline_outlined,
+            label: player.currentCached ? '已缓存' : '缓存',
+            active: player.currentCached,
+            onTap: () => CacheSheet.show(context, book: player.book),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _toolBtn({
+    required IconData icon,
+    required String label,
+    bool active = false,
+    required VoidCallback onTap,
+  }) {
+    final color = active ? AppTheme.toneBrand : AppTheme.textSub;
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 22, color: color),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _showVolumeSheet(BookPlayer player) {
     showModalBottomSheet<void>(
       context: context,
@@ -571,7 +849,7 @@ class _PlayerPageState extends State<PlayerPage> {
             final pct = (player.volumePct * 100).round();
             return SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -592,13 +870,13 @@ class _PlayerPageState extends State<PlayerPage> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 6, vertical: 1),
                             decoration: BoxDecoration(
-                              color: AppTheme.accent.withValues(alpha: 0.14),
+                              color: AppTheme.accentTint,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               '增益',
                               style: TextStyle(
-                                  fontSize: 10, color: AppTheme.accent),
+                                  fontSize: 10, color: AppTheme.toneBrand),
                             ),
                           ),
                         const Spacer(),
@@ -608,7 +886,7 @@ class _PlayerPageState extends State<PlayerPage> {
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: pct != 100
-                                ? AppTheme.accent
+                                ? AppTheme.toneBrand
                                 : AppTheme.textMain,
                           ),
                         ),
@@ -619,20 +897,20 @@ class _PlayerPageState extends State<PlayerPage> {
                         trackHeight: 3,
                         thumbShape:
                             const RoundSliderThumbShape(enabledThumbRadius: 7),
-                        activeTrackColor: AppTheme.accent,
+                        activeTrackColor: AppTheme.toneBrand,
                         inactiveTrackColor: AppTheme.divider,
-                        thumbColor: AppTheme.accent,
+                        thumbColor: AppTheme.toneBrand,
                         overlayShape:
                             const RoundSliderOverlayShape(overlayRadius: 16),
                         overlayColor:
-                            AppTheme.accent.withValues(alpha: 0.2),
+                            AppTheme.toneBrand.withValues(alpha: 0.2),
                       ),
                       child: Slider(
                         min: 0,
                         max: BookPlayer.maxVolumePct,
                         divisions: 40,
-                        value: player.volumePct.clamp(
-                            0.0, BookPlayer.maxVolumePct),
+                        value:
+                            player.volumePct.clamp(0.0, BookPlayer.maxVolumePct),
                         onChanged: (v) {
                           player.setVolumePct(v);
                           setSheet(() {});
@@ -643,8 +921,7 @@ class _PlayerPageState extends State<PlayerPage> {
                       pct > 100
                           ? '超过 100% 为增益模式：适合音量偏小的音源，过大会破音'
                           : '拖动调节音量，最高可放大到 200%',
-                      style:
-                          TextStyle(fontSize: 11, color: AppTheme.textHint),
+                      style: TextStyle(fontSize: 11, color: AppTheme.textHint),
                     ),
                     const SizedBox(height: 10),
                     Wrap(
@@ -667,10 +944,10 @@ class _PlayerPageState extends State<PlayerPage> {
                                     : AppTheme.textSub,
                               ),
                             ),
-                            selected:
-                                (player.volumePct - o.$1).abs() < 0.001,
+                            selected: (player.volumePct - o.$1).abs() < 0.001,
                             selectedColor: AppTheme.accent,
                             onSelected: (_) {
+                              HapticFeedback.selectionClick();
                               player.setVolumePct(o.$1);
                               setSheet(() {});
                             },
@@ -687,7 +964,6 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
-  /// 书签弹窗：添加当前位置的书签、查看跳转、删除
   void _showBookmarkSheet(BookPlayer player) {
     final book = player.book;
     if (book == null) return;
@@ -709,7 +985,7 @@ class _PlayerPageState extends State<PlayerPage> {
                     child: Row(
                       children: [
                         Icon(Icons.bookmarks_rounded,
-                            size: 18, color: AppTheme.accent),
+                            size: 18, color: AppTheme.toneBrand),
                         const SizedBox(width: 8),
                         Text(
                           '播放书签',
@@ -722,6 +998,7 @@ class _PlayerPageState extends State<PlayerPage> {
                         const Spacer(),
                         TextButton.icon(
                           onPressed: () async {
+                            HapticFeedback.lightImpact();
                             final ok = await _addBookmarkNow(player, store);
                             if (!mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -732,11 +1009,11 @@ class _PlayerPageState extends State<PlayerPage> {
                             );
                           },
                           icon: Icon(Icons.bookmark_add_outlined,
-                              size: 18, color: AppTheme.accent),
+                              size: 18, color: AppTheme.toneBrand),
                           label: Text(
                             '加书签',
                             style: TextStyle(
-                                fontSize: 13, color: AppTheme.accent),
+                                fontSize: 13, color: AppTheme.toneBrand),
                           ),
                         ),
                       ],
@@ -748,7 +1025,7 @@ class _PlayerPageState extends State<PlayerPage> {
                       child: Text(
                         '还没有书签。\n听到关键处点「加书签」，之后在这里一点就能跳回去。',
                         style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 12.5,
                             color: AppTheme.textSub,
                             height: 1.6),
                       ),
@@ -763,20 +1040,21 @@ class _PlayerPageState extends State<PlayerPage> {
                           return ListTile(
                             dense: true,
                             leading: Icon(Icons.bookmark_rounded,
-                                size: 18, color: AppTheme.accent),
+                                size: 18, color: AppTheme.toneBrand),
                             title: Text(
                               b.chapterTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                  fontSize: 13, color: AppTheme.textMain),
+                                  fontSize: 13.5, color: AppTheme.textMain),
                             ),
                             subtitle: Text(
                               '${b.positionText} · ${b.createdText}',
                               style: TextStyle(
-                                  fontSize: 11, color: AppTheme.textHint),
+                                  fontSize: 11.5, color: AppTheme.textHint),
                             ),
                             onTap: () {
+                              HapticFeedback.selectionClick();
                               Navigator.of(ctx).pop();
                               player.jumpToBookmark(b);
                             },
@@ -813,7 +1091,6 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
-  /// 倍速弹窗：0.5x ~ 3.0x 档位，点一下即选中
   void _showSpeedSheet(BookPlayer player) {
     showModalBottomSheet<void>(
       context: context,
@@ -841,7 +1118,7 @@ class _PlayerPageState extends State<PlayerPage> {
                         Text(
                           '当前 ${player.rateLabel}',
                           style: TextStyle(
-                              fontSize: 13, color: AppTheme.accent),
+                              fontSize: 13, color: AppTheme.toneBrand),
                         ),
                       ],
                     ),
@@ -873,14 +1150,15 @@ class _PlayerPageState extends State<PlayerPage> {
         _speedLabel(r),
         style: TextStyle(
           fontSize: 15,
-          color: active ? AppTheme.accent : AppTheme.textMain,
+          color: active ? AppTheme.toneBrand : AppTheme.textMain,
           fontWeight: active ? FontWeight.w700 : FontWeight.w400,
         ),
       ),
       trailing: active
-          ? const Icon(Icons.check, color: AppTheme.accent)
+          ? Icon(Icons.check_rounded, color: AppTheme.toneBrand)
           : null,
       onTap: () {
+        HapticFeedback.selectionClick();
         player.setRate(r);
         setSheet(() {});
       },
@@ -890,119 +1168,12 @@ class _PlayerPageState extends State<PlayerPage> {
   static String _speedLabel(double r) =>
       '${r % 1 == 0 ? r.toStringAsFixed(1) : r.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '')}x';
 
-  Widget _buildActionRow(BookPlayer player, {bool dense = false}) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: dense ? 4 : 12),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 10,
-        runSpacing: 8,
-        children: [
-          ActionChip(
-            avatar:  Icon(Icons.speed_rounded,
-                size: 16,
-                color: player.rate != 1.0 ? AppTheme.accent : AppTheme.textSub),
-            label: Text(
-              '倍速 ${player.rateLabel}',
-              style: TextStyle(
-                fontSize: 12,
-                color: player.rate != 1.0 ? AppTheme.accent : null,
-                fontWeight: player.rate != 1.0 ? FontWeight.w700 : null,
-              ),
-            ),
-            onPressed: () => _showSpeedSheet(player),
-          ),
-          ActionChip(
-            avatar: Icon(
-              player.volumePct == 0
-                  ? Icons.volume_off_rounded
-                  : player.volumePct > 1.0
-                      ? Icons.volume_up_rounded
-                      : Icons.volume_down_rounded,
-              size: 16,
-              color:
-                  player.volumePct != 1.0 ? AppTheme.accent : AppTheme.textSub,
-            ),
-            label: Text(
-              '音量 ${(player.volumePct * 100).round()}%',
-              style: TextStyle(
-                fontSize: 12,
-                color: player.volumePct != 1.0 ? AppTheme.accent : null,
-                fontWeight: player.volumePct != 1.0 ? FontWeight.w700 : null,
-              ),
-            ),
-            onPressed: () => _showVolumeSheet(player),
-          ),
-          ActionChip(
-            avatar:  Icon(Icons.format_list_bulleted,
-                size: 16, color: AppTheme.accent),
-            label: Text(
-              '目录 · ${player.chapters.length} 章',
-              style: const TextStyle(fontSize: 12),
-            ),
-            onPressed: () => _showChapterSheet(player),
-          ),
-          Builder(builder: (context) {
-            final n = context.watch<BookmarkStore>().countOf(player.book!.bvid);
-            return ActionChip(
-              avatar: Icon(
-                Icons.bookmarks_rounded,
-                size: 16,
-                color: n > 0 ? AppTheme.accent : AppTheme.textSub,
-              ),
-              label: Text(
-                n > 0 ? '书签 $n' : '书签',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: n > 0 ? AppTheme.accent : null,
-                  fontWeight: n > 0 ? FontWeight.w700 : null,
-                ),
-              ),
-              onPressed: () => _showBookmarkSheet(player),
-            );
-          }),
-          ActionChip(
-            avatar:  Icon(Icons.bedtime_outlined,
-                size: 16, color: AppTheme.accent),
-            label: Text(
-              player.stopAtChapterEnd
-                  ? '播完自动暂停'
-                  : player.sleepRemaining > Duration.zero
-                      ? '睡眠 ${Fmt.sleepText(player.sleepRemaining)}'
-                      : '睡眠定时',
-              style: TextStyle(
-                fontSize: 12,
-                color: player.stopAtChapterEnd ? AppTheme.accent : null,
-                fontWeight:
-                    player.stopAtChapterEnd ? FontWeight.w700 : null,
-              ),
-            ),
-            onPressed: () => _showSleepSheet(player),
-          ),
-          ActionChip(
-            avatar:  Icon(Icons.download_for_offline_outlined,
-                size: 16,
-                color: player.currentCached ? AppTheme.accent : AppTheme.textSub),
-            label: Text(
-              player.currentCached ? '已缓存' : '缓存',
-              style: TextStyle(
-                fontSize: 12,
-                color: player.currentCached ? AppTheme.accent : null,
-                fontWeight: player.currentCached ? FontWeight.w700 : null,
-              ),
-            ),
-            onPressed: () => CacheSheet.show(context, book: player.book),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _showSleepSheet(BookPlayer player) {
     showModalBottomSheet<void>(
       context: context,
+      showDragHandle: true,
       builder: (ctx) {
-        final options = const [
+        const options = [
           (Duration.zero, '关闭'),
           (Duration(minutes: 10), '10 分钟'),
           (Duration(minutes: 20), '20 分钟'),
@@ -1014,42 +1185,60 @@ class _PlayerPageState extends State<PlayerPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-               Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  '睡眠定时',
-                  style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.textMain),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Row(
+                  children: [
+                    Text(
+                      '睡眠定时',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textMain,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (player.sleepRemaining > Duration.zero)
+                      Text(
+                        '剩余 ${Fmt.sleepText(player.sleepRemaining)}',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: AppTheme.toneBrand,
+                        ),
+                      ),
+                  ],
                 ),
               ),
               SwitchListTile(
                 value: ctx.watch<BookPlayer>().stopAtChapterEnd,
-                onChanged: (v) => player.setStopAtChapterEnd(v),
-                title: const Text(
-                  '播完本集自动暂停',
-                  style: TextStyle(fontSize: 15),
-                ),
-                subtitle: const Text(
-                  '本集播完即停，不自动播放下一集',
-                  style: TextStyle(fontSize: 12),
-                ),
+                onChanged: (v) {
+                  HapticFeedback.selectionClick();
+                  player.setStopAtChapterEnd(v);
+                },
+                title: const Text('播完本集自动暂停', style: TextStyle(fontSize: 14.5)),
+                subtitle:
+                    const Text('本集播完即停，不自动播放下一集', style: TextStyle(fontSize: 12)),
                 activeThumbColor: AppTheme.accent,
               ),
-              const Divider(height: 1),
+              Divider(height: 1, color: AppTheme.divider),
               ...options.map((o) {
-                final active = (player.sleepRemaining > Duration.zero &&
-                    (o.$1 > Duration.zero && player.sleepRemaining <= o.$1 + const Duration(minutes: 1))) ||
-                    (o.$1 == Duration.zero && player.sleepRemaining <= Duration.zero);
+                final isOff = o.$1 == Duration.zero;
+                final selectedOff =
+                    isOff && player.sleepRemaining <= Duration.zero;
                 return ListTile(
-                  title: Text(o.$2,
-                      style: TextStyle(
-                          color: active ? AppTheme.accent : AppTheme.textMain)),
-                  trailing: active
-                      ?  Icon(Icons.check, color: AppTheme.accent)
+                  title: Text(
+                    o.$2,
+                    style: TextStyle(
+                      color: selectedOff
+                          ? AppTheme.toneBrand
+                          : AppTheme.textMain,
+                    ),
+                  ),
+                  trailing: selectedOff
+                      ? Icon(Icons.check_rounded, color: AppTheme.toneBrand)
                       : null,
                   onTap: () {
+                    HapticFeedback.selectionClick();
                     if (o.$1 > Duration.zero) {
                       player.setSleepTimer(o.$1);
                     } else {
@@ -1059,6 +1248,19 @@ class _PlayerPageState extends State<PlayerPage> {
                   },
                 );
               }),
+              Divider(height: 1, color: AppTheme.divider),
+              ListTile(
+                leading: Icon(Icons.edit_calendar_rounded,
+                    size: 20, color: AppTheme.toneBrand),
+                title: Text('自定义时长',
+                    style: TextStyle(color: AppTheme.textMain, fontSize: 14.5)),
+                trailing: Icon(Icons.chevron_right_rounded,
+                    color: AppTheme.textHint),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  SleepTimerPage.showCustomSleepDialog(context, player);
+                },
+              ),
               const SizedBox(height: 8),
             ],
           ),
@@ -1068,13 +1270,12 @@ class _PlayerPageState extends State<PlayerPage> {
   }
 }
 
-/// 快进/快退 15 秒图标：圆形箭头叠加数字
-/// forward 用同一个 replay 图标旋转 180°，保证两个方向外观一致
 class _Seek15Icon extends StatelessWidget {
   final bool forward;
   final Color color;
   final double size;
-  const _Seek15Icon({required this.forward, required this.color, this.size = 30});
+  const _Seek15Icon(
+      {required this.forward, required this.color, this.size = 30});
 
   @override
   Widget build(BuildContext context) {

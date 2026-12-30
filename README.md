@@ -30,7 +30,7 @@ Flutter · Android · 永久免费
 | 英文名称 | JingTing | JingTing Test |
 | applicationId | `com.yuezhou.jingting` | `com.yuezhou.jingting.test` |
 | versionName | `0.1.0` | `0.1.0` |
-| versionCode | `3` | `3` |
+| versionCode | `4` | `4` |
 | 签名 | 静听专用 Release 签名 | 同一套 Release 签名 |
 
 正式版与测试版使用不同的 applicationId，可以同时安装，应用数据互不干扰。

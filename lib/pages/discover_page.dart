@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/nav/home_tabs.dart';
 import '../core/storage/cache_store.dart';
 import '../core/storage/shelf_store.dart';
 import '../core/theme/app_theme.dart';
@@ -17,7 +18,7 @@ import 'cache_page.dart';
 import 'player_page.dart';
 import 'search_page.dart';
 
-/// 发现：参考静读风格 — 大标题 + 柔和胶囊搜索栏 + 极简分类筛选 + 留白网格
+/// 发现：参考静读风格 — 大标题 + 柔和胶囊搜索栏 + 渐隐分类条 + 无闪烁切换
 class DiscoverPage extends StatefulWidget {
   const DiscoverPage({super.key});
 
@@ -27,11 +28,11 @@ class DiscoverPage extends StatefulWidget {
 
 class _DiscoverPageState extends State<DiscoverPage> {
   final _controller = TextEditingController();
+  final _scrollController = ScrollController();
   final _bili = BiliApi.instance;
 
   bool _searchFocused = false;
 
-  // 分类浏览
   int _cat = 0;
   bool _browseLoading = true;
   String? _browseError;
@@ -41,13 +42,25 @@ class _DiscoverPageState extends State<DiscoverPage> {
   @override
   void initState() {
     super.initState();
+    HomeTabs.reselectTick.addListener(_onReselect);
     _loadBrowse();
   }
 
   @override
   void dispose() {
+    HomeTabs.reselectTick.removeListener(_onReselect);
+    _scrollController.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _onReselect() {
+    if (HomeTabs.index.value != 1 || !_scrollController.hasClients) return;
+    _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   void _switchCategory(int i) {
@@ -115,6 +128,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
           onRefresh: () => _loadBrowse(force: true),
           color: AppTheme.toneBrand,
           child: ListView(
+            controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
             children: [
@@ -198,11 +212,24 @@ class _DiscoverPageState extends State<DiscoverPage> {
     return Column(
       children: [
         _buildCategoryBar(),
+        // 已有内容时切换分类，仅在顶部显示细进度条，不清空列表造成闪烁
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          height: (_browseLoading && _browseBooks.isNotEmpty) ? 2 : 0,
+          child: (_browseLoading && _browseBooks.isNotEmpty)
+              ? LinearProgressIndicator(
+                  minHeight: 2,
+                  color: AppTheme.toneBrand,
+                  backgroundColor: Colors.transparent,
+                )
+              : const SizedBox.shrink(),
+        ),
         Expanded(
           child: RefreshIndicator(
             onRefresh: () => _loadBrowse(force: true),
             color: AppTheme.toneBrand,
             child: ListView(
+              controller: _scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: _buildBrowseChildren(cat),
@@ -213,28 +240,39 @@ class _DiscoverPageState extends State<DiscoverPage> {
     );
   }
 
+  /// 分类横滑栏：右侧添加柔和渐隐遮罩，提示还有更多分类可滑
   Widget _buildCategoryBar() {
     return SizedBox(
       height: 46,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        itemCount: DiscoverSeeds.categories.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, i) {
-          final c = DiscoverSeeds.categories[i];
-          return _CategoryChip(
-            category: c,
-            selected: i == _cat,
-            onTap: () => _switchCategory(i),
-          );
-        },
+      child: ShaderMask(
+        shaderCallback: (bounds) => const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          stops: [0.0, 0.90, 1.0],
+          colors: [Colors.white, Colors.white, Colors.transparent],
+        ).createShader(bounds),
+        blendMode: BlendMode.dstIn,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(16, 6, 28, 6),
+          itemCount: DiscoverSeeds.categories.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
+          itemBuilder: (context, i) {
+            final c = DiscoverSeeds.categories[i];
+            return _CategoryChip(
+              category: c,
+              selected: i == _cat,
+              onTap: () => _switchCategory(i),
+            );
+          },
+        ),
       ),
     );
   }
 
   List<Widget> _buildBrowseChildren(DiscoverCategory cat) {
-    if (_browseLoading) {
+    // 仅在首次无数据时居中显示加载态
+    if (_browseLoading && _browseBooks.isEmpty) {
       return [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 72),
@@ -447,7 +485,6 @@ class _DiscoverPageState extends State<DiscoverPage> {
   }
 }
 
-/// 分类标签：参考静读克制低饱和胶囊，选中为黛蓝底白字
 class _CategoryChip extends StatefulWidget {
   final DiscoverCategory category;
   final bool selected;
@@ -512,7 +549,6 @@ class _CategoryChipState extends State<_CategoryChip> {
   }
 }
 
-/// 精选主播卡片：圆形柔和头像 + 名字 + 代表作
 class _AnchorTile extends StatefulWidget {
   final AnchorPick anchor;
   final VoidCallback onTap;
@@ -593,7 +629,6 @@ class _AnchorTileState extends State<_AnchorTile> {
   }
 }
 
-/// 无网络时展示的「已缓存书籍」卡片
 class _OfflineBookTile extends StatelessWidget {
   final Book book;
   final int count;
@@ -624,9 +659,7 @@ class _OfflineBookTile extends StatelessWidget {
           switch (r) {
             case CachePlayOutcome.okOffline:
             case CachePlayOutcome.okOnline:
-              navigator.push(
-                MaterialPageRoute(builder: (_) => const PlayerPage()),
-              );
+              navigator.push(PlayerPage.route());
               return;
             case CachePlayOutcome.fileMissing:
               messenger.showSnackBar(

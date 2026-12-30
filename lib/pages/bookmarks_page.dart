@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../core/storage/bookmark_store.dart';
@@ -8,7 +9,7 @@ import '../widgets/shelf_common.dart';
 import '../widgets/tv_page_scaffold.dart';
 import 'player_page.dart';
 
-/// 播放书签：集中查看所有书签，点一条直接回到当时的章节与时间点
+/// 播放书签：集中查看所有书签，点击直接进播放页加载（可随时返回，不卡死）
 class BookmarksPage extends StatelessWidget {
   const BookmarksPage({super.key});
 
@@ -21,7 +22,7 @@ class BookmarksPage extends StatelessWidget {
       actions: [
         if (items.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: 16),
             child: Center(
               child: Text(
                 '${items.length} 个',
@@ -36,15 +37,35 @@ class BookmarksPage extends StatelessWidget {
               title: '还没有播放书签',
               subtitle: '播放时点「书签」记下位置，之后在这里一点就能跳回去',
             )
-          : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              itemCount: items.length,
-              separatorBuilder: (_, _) => Divider(
-                height: 20,
-                thickness: 0.5,
-                color: AppTheme.divider,
-              ),
-              itemBuilder: (context, i) => _BookmarkTile(bm: items[i]),
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppTheme.surface,
+                    borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+                    boxShadow: AppTheme.softShadow,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: Column(
+                      children: [
+                        for (int i = 0; i < items.length; i++) ...[
+                          _BookmarkTile(bm: items[i]),
+                          if (i != items.length - 1)
+                            Divider(
+                              height: 1,
+                              indent: 68,
+                              endIndent: 16,
+                              color: AppTheme.divider,
+                            ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
     );
   }
@@ -57,23 +78,22 @@ class _BookmarkTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
       onTap: () => _open(context),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         child: Row(
           children: [
             Container(
-              width: 42,
-              height: 42,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
-                color: AppTheme.accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
+                color: AppTheme.accentTint,
+                borderRadius: BorderRadius.circular(11),
               ),
               child: Icon(
                 Icons.bookmark_rounded,
                 size: 20,
-                color: AppTheme.accent,
+                color: AppTheme.toneBrand,
               ),
             ),
             const SizedBox(width: 12),
@@ -87,7 +107,7 @@ class _BookmarkTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w600,
                       color: AppTheme.textMain,
                     ),
@@ -97,7 +117,7 @@ class _BookmarkTile extends StatelessWidget {
                     '${bm.chapterTitle} · ${bm.positionText}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: AppTheme.textSub),
+                    style: TextStyle(fontSize: 12.5, color: AppTheme.textSub),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -107,14 +127,13 @@ class _BookmarkTile extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 4),
             IconButton(
               tooltip: '删除书签',
               onPressed: () => _delete(context),
               icon: Icon(
-                Icons.delete_outline,
-                size: 18,
-                color: AppTheme.textSub,
+                Icons.delete_outline_rounded,
+                size: 19,
+                color: AppTheme.textHint,
               ),
             ),
           ],
@@ -123,55 +142,24 @@ class _BookmarkTile extends StatelessWidget {
     );
   }
 
+  /// 直接进入播放页并在后台加载书签，弱网下用户可随时返回取消
   Future<void> _open(BuildContext context) async {
+    HapticFeedback.selectionClick();
     final player = context.read<BookPlayer>();
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
 
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => PopScope(
-        canPop: false,
-        child: Dialog(
-          backgroundColor: AppTheme.surface,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.4,
-                    color: AppTheme.accent,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Text(
-                  '正在打开书签…',
-                  style: TextStyle(fontSize: 13, color: AppTheme.textSub),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    final route = PlayerPage.route();
+    navigator.push(route);
 
     final ok = await player.playBookmark(bm);
     if (!context.mounted) return;
-    navigator.pop();
     if (!ok) {
       messenger.showSnackBar(
         const SnackBar(content: Text('书签加载失败，请检查网络后重试')),
       );
-      return;
+      if (route.isCurrent) navigator.pop();
     }
-    navigator.push(
-      MaterialPageRoute<void>(builder: (_) => const PlayerPage()),
-    );
   }
 
   Future<void> _delete(BuildContext context) async {
