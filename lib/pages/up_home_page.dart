@@ -203,7 +203,7 @@ class _UpHomePageState extends State<UpHomePage> {
                   backgroundImage:
                       up.face.isNotEmpty ? NetworkImage(up.face) : null,
                   child: up.face.isEmpty
-                      ? const Icon(Icons.person_rounded,
+                      ? Icon(Icons.person_rounded,
                           size: 28, color: AppTheme.accent)
                       : null,
                 ),
@@ -446,8 +446,8 @@ class _UpHomePageState extends State<UpHomePage> {
 
   Widget _buildFooter() {
     if (_loadingMore) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 16),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
         child: Center(
           child: SizedBox(
             width: 22,

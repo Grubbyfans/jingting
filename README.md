@@ -29,8 +29,8 @@ Flutter · Android · 永久免费
 | 应用名称 | 静听 | 静听测试版 |
 | 英文名称 | JingTing | JingTing Test |
 | applicationId | `com.yuezhou.jingting` | `com.yuezhou.jingting.test` |
-| versionName | `0.1.0` | `0.1.0` |
-| versionCode | `4` | `4` |
+| versionName | `0.3.0` | `0.3.0` |
+| versionCode | `6` | `6` |
 | 签名 | 静听专用 Release 签名 | 同一套 Release 签名 |
 
 正式版与测试版使用不同的 applicationId，可以同时安装，应用数据互不干扰。
@@ -112,7 +112,7 @@ cd jingdu
 ./scripts/build-android.sh release
 ```
 
-- 产物：`dist/jingting-v0.1.0-release.apk`
+- 产物：`dist/jingting-v0.3.0-release.apk`
 - 包名：`com.yuezhou.jingting`
 - 使用静听专用 Release 签名
 - **打包前先按第 7.1 节对比本次内容与上次打包内容，有修改必须递增版本号**
@@ -123,7 +123,7 @@ cd jingdu
 ./scripts/build-android.sh test
 ```
 
-- 产物：`dist/jingting-v0.1.0-test-release.apk`
+- 产物：`dist/jingting-v0.3.0-test-release.apk`
 - 包名：`com.yuezhou.jingting.test`
 - 与正式版共用同一套 Release 签名，可与正式版同时安装
 

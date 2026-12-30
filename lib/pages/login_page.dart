@@ -187,7 +187,7 @@ class _LoginPageState extends State<LoginPage> {
               padding: const EdgeInsets.all(12),
               color: Colors.white,
               child: _generating
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 220,
                       height: 220,
                       child: Center(
