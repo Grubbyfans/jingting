@@ -1,0 +1,19 @@
+lib/pages/home_shell.dart
+  s_3fc929f227f44f::t_e5ebde6b0272cd 11,15,53,64,66-72,76-77,81-82,92-110,112-121,123-126,138-142,207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f4b1bf050e354c182386f992ce07f230185dcc6b",
+  "prompts": {},
+  "sessions": {
+    "s_3fc929f227f44f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c484-72ae-76f1-9400-defe83b6bbfc",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "周康 <1412873631@qq.com>"
+    }
+  }
+}
