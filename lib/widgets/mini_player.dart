@@ -57,9 +57,11 @@ class _MiniPlayerState extends State<MiniPlayer>
         },
         child: Container(
           decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: AppTheme.divider)),
+            border: Border(
+              top: BorderSide(color: AppTheme.divider, width: 0.7),
+            ),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: Row(
             children: [
               _buildDisc(player, playing),
@@ -74,18 +76,20 @@ class _MiniPlayerState extends State<MiniPlayer>
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w600,
                         color: AppTheme.textMain,
                       ),
                     ),
-                    if (chapter != null)
+                    if (chapter != null) ...[
+                      const SizedBox(height: 1.5),
                       Text(
                         '第 ${chapter.page} 章 · ${chapter.part}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11, color: AppTheme.textSub),
+                        style: TextStyle(fontSize: 11.5, color: AppTheme.textSub),
                       ),
+                    ],
                   ],
                 ),
               ),
@@ -100,8 +104,8 @@ class _MiniPlayerState extends State<MiniPlayer>
   /// 左侧旋转唱片：播放时持续旋转，暂停时停在当前角度并叠加播放图标
   Widget _buildDisc(BookPlayer player, bool playing) {
     return SizedBox(
-      width: 44,
-      height: 44,
+      width: 42,
+      height: 42,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -110,9 +114,9 @@ class _MiniPlayerState extends State<MiniPlayer>
             child: ClipOval(
               child: BookCover(
                 url: player.book!.pic,
-                width: 44,
-                height: 44,
-                borderRadius: BorderRadius.circular(22),
+                width: 42,
+                height: 42,
+                borderRadius: BorderRadius.circular(21),
               ),
             ),
           ),
@@ -125,7 +129,7 @@ class _MiniPlayerState extends State<MiniPlayer>
               child: const Icon(
                 Icons.play_arrow_rounded,
                 color: Colors.white,
-                size: 22,
+                size: 20,
               ),
             ),
         ],
@@ -135,16 +139,16 @@ class _MiniPlayerState extends State<MiniPlayer>
 
   Widget _buildButton(BookPlayer player) {
     if (player.loading) {
-      return const SizedBox(
-        width: 44,
-        height: 44,
+      return SizedBox(
+        width: 40,
+        height: 40,
         child: Center(
           child: SizedBox(
-            width: 20,
-            height: 20,
+            width: 18,
+            height: 18,
             child: CircularProgressIndicator(
               strokeWidth: 2.2,
-              color: AppTheme.accent,
+              color: AppTheme.toneBrand,
             ),
           ),
         ),
@@ -153,10 +157,15 @@ class _MiniPlayerState extends State<MiniPlayer>
     final enabled = player.loaded;
     return IconButton(
       onPressed: enabled ? player.togglePlay : null,
+      style: IconButton.styleFrom(
+        backgroundColor: AppTheme.accentTint,
+        minimumSize: const Size(38, 38),
+        padding: EdgeInsets.zero,
+      ),
       icon: Icon(
         player.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-        color: enabled ? AppTheme.accent : AppTheme.textHint,
-        size: 32,
+        color: enabled ? AppTheme.textMain : AppTheme.textHint,
+        size: 24,
       ),
       tooltip: player.isPlaying ? '暂停' : '播放',
     );

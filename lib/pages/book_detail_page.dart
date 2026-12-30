@@ -293,7 +293,12 @@ Text(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          BookCover(url: book.pic, width: 110, height: 146),
+          BookCover(
+            url: book.pic,
+            width: 110,
+            height: 146,
+            borderRadius: BorderRadius.circular(10),
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

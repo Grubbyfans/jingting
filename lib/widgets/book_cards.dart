@@ -17,6 +17,7 @@ int bookGridColumns(BuildContext context) {
 
 /// 网格卡片：封面 + 书名 + 作者（书架/发现页通用）
 ///
+/// 参考静读：进度徽标置于封面左上角、封面微描边圆角、文字克制清晰。
 /// 遥控器/键盘聚焦时描一圈品牌色外框，TV 端能看清当前选中项。
 class BookGridItem extends StatefulWidget {
   final Book book;
@@ -47,9 +48,9 @@ class _BookGridItemState extends State<BookGridItem> {
       curve: Curves.easeOut,
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(11),
         border: Border.all(
-          color: _focused ? AppTheme.accent : Colors.transparent,
+          color: _focused ? AppTheme.toneBrand : Colors.transparent,
           width: 2,
         ),
       ),
@@ -59,18 +60,31 @@ class _BookGridItemState extends State<BookGridItem> {
         onFocusChange: (v) {
           if (mounted && v != _focused) setState(() => _focused = v);
         },
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(9),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  BookCover(url: book.pic),
-                  if (widget.badge != null)
-                    Positioned(bottom: 6, right: 6, child: widget.badge!),
-                ],
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(
+                    color: AppTheme.divider.withValues(alpha: 0.7),
+                    width: 0.6,
+                  ),
+                  boxShadow: AppTheme.softShadow,
+                ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    BookCover(
+                      url: book.pic,
+                      borderRadius: BorderRadius.circular(8.5),
+                    ),
+                    if (widget.badge != null)
+                      Positioned(top: 6, left: 6, child: widget.badge!),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -79,18 +93,18 @@ class _BookGridItemState extends State<BookGridItem> {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 13,
-                height: 1.3,
+                fontSize: 12.5,
+                height: 1.32,
                 fontWeight: FontWeight.w500,
                 color: AppTheme.textMain,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Text(
               book.author,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: AppTheme.textSub),
+              style: TextStyle(fontSize: 11, color: AppTheme.textHint),
             ),
           ],
         ),
@@ -133,7 +147,7 @@ class _BookListTileState extends State<BookListTile> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: _focused ? AppTheme.accent : Colors.transparent,
+          color: _focused ? AppTheme.toneBrand : Colors.transparent,
           width: 2,
         ),
       ),
@@ -147,7 +161,12 @@ class _BookListTileState extends State<BookListTile> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Row(
             children: [
-              BookCover(url: book.pic, width: 96, height: 60),
+              BookCover(
+                url: book.pic,
+                width: 96,
+                height: 60,
+                borderRadius: BorderRadius.circular(8),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -213,7 +232,7 @@ class PlayBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.55),
+        color: Colors.black.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(

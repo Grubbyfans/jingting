@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
 
-/// 启动页：品牌深空蓝底 + LOGO + 加载动画。
+/// 启动页：与新图标一致的黛蓝渐变底 + LOGO + 简洁文案
 ///
 /// 纯展示组件：耗时初始化由上层（AbTingShuApp）在后台执行，完成后切换首页。
 class SplashScreen extends StatefulWidget {
@@ -36,20 +36,19 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     final t = CurvedAnimation(parent: _fade, curve: Curves.easeOutCubic);
     return Scaffold(
-      backgroundColor: AppTheme.accentNavy,
+      backgroundColor: AppTheme.accentDeep,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // 背景：品牌色 + 极淡的渐变光晕
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Color(0xFF040F30),
-                  Color(0xFF0A1738),
-                  Color(0xFF040F30),
+                  Color(0xFF2B3550),
+                  Color(0xFF3E4C6E),
+                  Color(0xFF4E5D82),
                 ],
               ),
             ),
@@ -67,9 +66,9 @@ class _SplashScreenState extends State<SplashScreen>
                       borderRadius: BorderRadius.circular(24),
                       boxShadow: [
                         BoxShadow(
-                          color: AppTheme.accent.withValues(alpha: 0.35),
-                          blurRadius: 32,
-                          offset: const Offset(0, 10),
+                          color: Colors.black.withValues(alpha: 0.22),
+                          blurRadius: 28,
+                          offset: const Offset(0, 12),
                         ),
                       ],
                     ),
@@ -78,12 +77,13 @@ class _SplashScreenState extends State<SplashScreen>
                       child: Image.asset(
                         'assets/logo.png',
                         fit: BoxFit.cover,
-                        errorBuilder: (context, error, stack) => const ColoredBox(
-                          color: Color(0xFF0A1738),
+                        errorBuilder: (context, error, stack) =>
+                            const ColoredBox(
+                          color: Color(0xFF3E4C6E),
                           child: Icon(
                             Icons.headset_rounded,
                             size: 44,
-                            color: AppTheme.accent,
+                            color: Color(0xFFF4F5F9),
                           ),
                         ),
                       ),
@@ -93,29 +93,30 @@ class _SplashScreenState extends State<SplashScreen>
                   const Text(
                     '静听',
                     style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.accentMoon,
-                      letterSpacing: 1.5,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFF4F5F9),
+                      letterSpacing: 3,
                     ),
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    '把有声小说装进一个专注「听」的播放器',
+                    '专注收听，安然如初',
                     style: TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.accentIce.withValues(alpha: 0.7),
+                      fontSize: 12.5,
+                      letterSpacing: 1.0,
+                      color: const Color(0xFFF4F5F9).withValues(alpha: 0.72),
                     ),
                   ),
                   const SizedBox(height: 44),
                   SizedBox(
-                    width: 22,
-                    height: 22,
+                    width: 20,
+                    height: 20,
                     child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      color: AppTheme.accent,
+                      strokeWidth: 2,
+                      color: const Color(0xFFF4F5F9).withValues(alpha: 0.85),
                       backgroundColor:
-                          AppTheme.accent.withValues(alpha: 0.12),
+                          const Color(0xFFF4F5F9).withValues(alpha: 0.16),
                     ),
                   ),
                 ],

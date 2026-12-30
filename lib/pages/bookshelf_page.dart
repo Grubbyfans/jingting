@@ -12,7 +12,7 @@ import '../widgets/book_cards.dart';
 import '../widgets/shelf_common.dart';
 import '../widgets/shelf_resume_button.dart';
 
-/// 书架：收藏的书籍 + 续读进度
+/// 书架：收藏的书籍 + 续读进度（参考静读大标题 + 留白网格风格）
 class BookshelfPage extends StatefulWidget {
   const BookshelfPage({super.key});
 
@@ -25,11 +25,6 @@ class _BookshelfPageState extends State<BookshelfPage> {
   static final _asked = <String>{};
 
   /// 后台补全总章节数：整本书的百分比要除以真实章节数。
-  ///
-  /// 不能用 book.pages：它来自 view 接口的 pages 数组（实测《三体》
-  /// 那边是空的，退化成了 1），也不要用 detail()。—— 用播放器目录
-  /// 同款的 pageList，它是被验证过能拿到全部分P的。
-  /// 失败（离线等）就把标记撤掉，下次进书架再试。
   void _backfillTotals(List<ShelfBook> books) {
     for (final sb in books) {
       if (sb.totalChapters > 0) continue;
@@ -55,10 +50,6 @@ class _BookshelfPageState extends State<BookshelfPage> {
     final books = shelf.books;
     _backfillTotals(books);
 
-    // 「上次在听」
-    // - 播放器里有会话（在播/暂停/加载中）：那本就是它，不管在不在书架
-    // - 否则取书架里**最近更新过且真有进度**的那本（books 已按更新时间倒序）
-    //   注意不能直接用 books.first：刚收藏还没听的书会把续播按钮顶掉
     ShelfBook? last;
     final live = player.book;
     if (live != null) {
@@ -72,30 +63,48 @@ class _BookshelfPageState extends State<BookshelfPage> {
       }
     }
 
+    final wide = TvMode.useWideLayout(context);
+
     return Scaffold(
-      // 宽屏顶栏由侧栏承载（续播入口在侧栏顶部），这里不再占一行
-      appBar: TvMode.useWideLayout(context)
+      appBar: wide
           ? null
           : AppBar(
-              title: const Text('书架'),
+              toolbarHeight: 68,
+              titleSpacing: 18,
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '书架',
+                    style: TextStyle(
+                      fontSize: 27,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.textMain,
+                      letterSpacing: -0.5,
+                      height: 1.15,
+                    ),
+                  ),
+                  if (books.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        '共 ${books.length} 本',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w400,
+                          color: AppTheme.textSub,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
               actions: [
-                // 有可续播的书、或正在播：右上角换成封面角标
                 if (last != null || live != null)
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.only(right: 16),
                     child: Center(
-                      child: ShelfResumeButton(last: last),
-                    ),
-                  )
-                else if (books.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: Center(
-                      child: Text(
-                        '${books.length} 本',
-                        style:
-                            TextStyle(color: AppTheme.textSub, fontSize: 13),
-                      ),
+                      child: ShelfResumeButton(last: last, size: 38),
                     ),
                   ),
               ],
@@ -103,12 +112,12 @@ class _BookshelfPageState extends State<BookshelfPage> {
       body: books.isEmpty
           ? const EmptyShelfView()
           : GridView.builder(
-              padding: EdgeInsets.fromLTRB(12, TvMode.useWideLayout(context) ? 12 : 4, 12, 80),
+              padding: EdgeInsets.fromLTRB(16, wide ? 14 : 6, 16, 84),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: bookGridColumns(context),
-                mainAxisSpacing: 16,
-                crossAxisSpacing: 12,
-                childAspectRatio: 0.52,
+                mainAxisSpacing: 18,
+                crossAxisSpacing: 14,
+                childAspectRatio: 0.54,
               ),
               itemCount: books.length,
               itemBuilder: (context, i) {
@@ -122,8 +131,7 @@ class _BookshelfPageState extends State<BookshelfPage> {
                   onLongPress: () => confirmRemoveFromShelf(context, sb),
                 );
               },
-             ),
+            ),
     );
   }
 }
-

@@ -7,7 +7,7 @@ import '../core/theme/app_theme.dart';
 import '../player/book_player.dart';
 import '../pages/player_page.dart';
 
-/// 书架进度徽标（百分比）
+/// 书架进度徽标：参考静读的半透明墨黑胶囊，克制不抢封面视觉
 class ShelfProgressBadge extends StatelessWidget {
   final double percent;
   const ShelfProgressBadge({super.key, required this.percent});
@@ -15,14 +15,19 @@ class ShelfProgressBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 2.5),
       decoration: BoxDecoration(
-        color: AppTheme.accent,
+        color: Colors.black.withValues(alpha: 0.62),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         '${(percent * 100).round()}%',
-        style: const TextStyle(fontSize: 11, color: Colors.white),
+        style: const TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+          height: 1.15,
+        ),
       ),
     );
   }
@@ -44,45 +49,56 @@ class EmptyShelfView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 72, color: AppTheme.textHint),
-          const SizedBox(height: 16),
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.textSub,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 84,
+              height: 84,
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceHigh,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 40, color: AppTheme.textHint),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: AppTheme.textHint),
-          ),
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            onPressed: () {
-              Navigator.of(context).maybePop();
-              HomeTabs.switchTo(1);
-            },
-            icon: const Icon(Icons.explore_outlined, size: 18),
-            label: const Text('去发现'),
-          ),
-        ],
+            const SizedBox(height: 18),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.textMain,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: AppTheme.textSub),
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: () {
+                Navigator.of(context).maybePop();
+                HomeTabs.switchTo(1);
+              },
+              style: FilledButton.styleFrom(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              ),
+              icon: const Icon(Icons.explore_outlined, size: 18),
+              label: const Text('去发现'),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 /// 书架/我的书架 点击：直接进播放页，加载与兜底都在播放页里完成
-///
-/// 不在这里先等加载结果再跳转——那样没网或加载慢的时候，用户点一下
-/// 会对着书架干等。现在立刻跳转，播放页自己显示进度和错误。
-/// 长按仍然走移出书架；要进书籍详情可以在播放页点书名。
 Future<void> playFromShelf(BuildContext context, ShelfBook sb) async {
   final navigator = Navigator.of(context);
   final messenger = ScaffoldMessenger.of(context);
@@ -102,7 +118,6 @@ Future<void> playFromShelf(BuildContext context, ShelfBook sb) async {
       return;
 
     case ShelfPlayOutcome.bookGone:
-      // 网络是通的但内容没了 → 问用户要不要把这本清掉
       final remove = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -118,8 +133,7 @@ Future<void> playFromShelf(BuildContext context, ShelfBook sb) async {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child:
-                  Text('仅关闭', style: TextStyle(color: AppTheme.textSub)),
+              child: Text('仅关闭', style: TextStyle(color: AppTheme.textSub)),
             ),
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(true),
@@ -137,12 +151,9 @@ Future<void> playFromShelf(BuildContext context, ShelfBook sb) async {
           SnackBar(content: Text('已将《${sb.book.cleanTitle}》移出书架')),
         );
       }
-      // 只在播放页还留在最上层时关它，避免用户已手动关掉后误关别的页面
       if (route.isCurrent) navigator.pop();
       return;
     case ShelfPlayOutcome.loadFailed:
-      // 播放页里已经显示了具体原因（无网络/没有离线缓存），
-      // 这里只补一条提示，用户可以直接关掉播放页
       messenger.showSnackBar(
         const SnackBar(
           content: Text('加载失败：请检查网络，或先缓存这本书再离线收听'),
@@ -176,7 +187,7 @@ Future<void> confirmRemoveFromShelf(BuildContext context, ShelfBook sb) async {
         ),
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text('移出', style: TextStyle(color: AppTheme.accent)),
+          child: Text('移出', style: TextStyle(color: AppTheme.toneBrand)),
         ),
       ],
     ),
