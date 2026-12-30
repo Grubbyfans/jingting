@@ -30,7 +30,7 @@ Flutter · Android · 永久免费
 | 英文名称 | JingTing | JingTing Test |
 | applicationId | `com.yuezhou.jingting` | `com.yuezhou.jingting.test` |
 | versionName | `0.1.0` | `0.1.0` |
-| versionCode | `1` | `1` |
+| versionCode | `3` | `3` |
 | 签名 | 静听专用 Release 签名 | 同一套 Release 签名 |
 
 正式版与测试版使用不同的 applicationId，可以同时安装，应用数据互不干扰。
@@ -115,6 +115,7 @@ cd jingdu
 - 产物：`dist/jingting-v0.1.0-release.apk`
 - 包名：`com.yuezhou.jingting`
 - 使用静听专用 Release 签名
+- **打包前先按第 7.1 节对比本次内容与上次打包内容，有修改必须递增版本号**
 
 ## 5. 构建测试版 APK
 
@@ -150,6 +151,32 @@ cd jingdu
 - 原版「阿B听书」（`dev.pages.abts`）与「静听」包名不同，不存在覆盖关系，可同时安装。
 
 版本号在 `pubspec.yaml` 的 `version:` 字段维护（格式 `versionName+versionCode`），`lib/core/app_meta.dart` 中的 `AppMeta.version` 需与之保持一致。
+
+### 7.1 版本号递增规范
+
+**打包前必须将本次打包内容与上一次打包内容做对比：有修改就必须递增版本号，无修改才可沿用。**
+
+- **有修改 → 必须递增 `versionCode`**：把 `pubspec.yaml` 中 `version:` 的 `+` 后数字加 1（如 `0.1.0+3` → `0.1.0+4`）；若包含新功能、修复或对外可见变更，同时按语义化版本调整 `versionName`，并同步更新 `lib/core/app_meta.dart` 的 `AppMeta.version` 与第 1.1 节的版本信息。
+- **无修改 → 可沿用上次版本号**：仅重新构建（如清理缓存、换机器复现构建）且打包内容与上次完全一致时，不递增版本号，沿用 `dist/` 中最近一次 APK 的版本号。
+
+判断「是否有修改」的方法：
+
+1. 以上一次打包对应的 Git 提交为基准（建议每次打包后记录该提交或打 tag，如 `v0.1.0+3`），对比本次打包的实际内容：
+
+   ```bash
+   git diff <上次打包的提交> -- . ':(exclude)build' ':(exclude)dist'
+   git status --short   # 工作区有未提交改动时，以工作区实际内容为准
+   ```
+
+2. 差异中只要包含会影响 APK 内容的文件（`lib/`、`assets/`、`android/`、`pubspec.yaml`、`pubspec.lock`、`scripts/` 等），即视为「有修改」；
+3. 只有 `README.md`、`docs/` 等不影响安装包内容的文档改动时，视为「无修改」，无需递增。
+
+补充约定：
+
+- 正式版与测试版共用 `pubspec.yaml` 的版本号，递增一次对两者同时生效；
+- 每次打包后建议在 Git 中记录本次打包对应的提交（或打 tag），作为下一次对比的基准；
+- 修改版本号后务必确认 `pubspec.yaml` 与 `AppMeta.version` 一致，否则「检查更新」会误判；
+- 递增版本号后重新执行构建脚本即可，产物文件名会自动带上新的 `versionName`。
 
 ## 8. Gradle Maven 镜像配置（项目专用）
 
